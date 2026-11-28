@@ -1622,9 +1622,8 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 
 <div class="chat-messages" id="chatMessages"></div>
 
-<div class="attach-preview" id="attachPreview">
-<span class="attach-name" id="attachName"></span>
-<button class="attach-remove" onclick="removerAnexo()">×</button>
+<div id="attachPreviewContainer">
+    <!-- O card entra aqui via JS -->
 </div>
 
 <!-- Botão de Rolar para Baixo -->
@@ -4695,7 +4694,7 @@ async function baixarArquivoDrive(fileId, fileName, token, btnElement) {
   btnElement.innerHTML = `<span style="font-size:18px;">⏳</span> <span style="flex:1;">Baixando e extraindo texto...</span>`;
 
   try {
-    // Baixa o arquivo do Drive
+    // 1. Baixa o arquivo do Drive
     const resposta = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -4704,7 +4703,7 @@ async function baixarArquivoDrive(fileId, fileName, token, btnElement) {
     
     const arrayBuffer = await resposta.arrayBuffer();
 
-    // Usa o PDF.js para extrair o texto
+    // 2. Usa o PDF.js para extrair o texto
     const pdf = await pdfjsLib.getDocument(new Uint8Array(arrayBuffer)).promise;
     let fullText = "";
 
@@ -4715,18 +4714,31 @@ async function baixarArquivoDrive(fileId, fileName, token, btnElement) {
       fullText += `\n--- ${fileName} - Página ${i+1} ---\n${pageText.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim()}`;
     }
 
-    // Configura o arquivo no chat (igual ao upload manual)
+    // 3. Configura o arquivo no chat (igual ao upload manual)
     arquivoAnexado = fileName;
     textoArquivoExtraido = fullText;
     isImageAttached = false;
 
-    document.getElementById('attachName').textContent = arquivoAnexado + ' (Importado do Drive)';
-    document.getElementById('attachPreview').classList.add('active');
+    // ==========================================
+    // 👇 NOVO VISUAL DO CARD PARA O DRIVE 👇
+    // ==========================================
+    const container = document.getElementById('attachPreviewContainer');
+    if (container) {
+        container.innerHTML = `
+            <div class="attach-card" title="${arquivoAnexado}">
+                <span class="file-icon">📄</span>
+                <button class="attach-remove" onclick="removerAnexo()">×</button>
+            </div>
+        `;
+        container.style.display = 'flex';
+    }
+    // ==========================================
     
     fecharDriveModal();
     
     // Foca no input para o usuário digitar o que quer fazer com o arquivo
-    document.querySelector('.chat-input').focus();
+    const chatInput = document.querySelector('.chat-input');
+    if (chatInput) chatInput.focus();
 
   } catch (err) {
     console.error(err);
