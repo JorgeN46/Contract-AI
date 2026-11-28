@@ -2831,8 +2831,31 @@ function aoSelecionarArquivo(input){
   arquivoAnexado = totalArquivos > 1 ? totalArquivos + ' arquivos anexados' : nomes[0];
   textoArquivoExtraido = ""; 
   
-  document.getElementById('attachName').textContent = arquivoAnexado + ' (Lendo...)';
-  document.getElementById('attachPreview').classList.add('active');
+  // ==========================================
+  // 👇 NOVO VISUAL DO CARD (Estilo ChatGPT) 👇
+  // ==========================================
+  const container = document.getElementById('attachPreviewContainer');
+  if (container) {
+      container.innerHTML = '';
+      container.style.display = 'flex';
+
+      let previewHTML = '';
+      // Se for imagem, mostra a miniatura. Se for PDF, mostra o ícone.
+      if (files[0].type.startsWith('image/')) {
+          const imageUrl = URL.createObjectURL(files[0]);
+          previewHTML = `<img src="${imageUrl}" alt="Preview">`;
+      } else {
+          previewHTML = `<span class="file-icon">${files[0].type === 'application/pdf' ? '📄' : '📝'}</span>`;
+      }
+
+      container.innerHTML = `
+          <div class="attach-card" title="${arquivoAnexado}">
+              ${previewHTML}
+              <button class="attach-remove" onclick="removerAnexo()">×</button>
+          </div>
+      `;
+  }
+  // ==========================================
 
   var promises = files.map(function(file) {
       return new Promise(function(resolve) {
@@ -2874,7 +2897,6 @@ function aoSelecionarArquivo(input){
           } else if (file.type === 'application/pdf') {
                var reader = new FileReader();
                reader.onload = function() {
-                   // Adicionado try/catch para evitar que PDFs corrompidos quebrem o site
                    try {
                        pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(function(pdf) {
                            var pagePromises = [];
@@ -2909,7 +2931,7 @@ function aoSelecionarArquivo(input){
       // Aviso de custo estimado baseado no backend (1 crédito = 1000 tokens)
       let tamanho = textoArquivoExtraido.length;
       let tokensEstimados = Math.ceil(tamanho / 4);
-      let custoEstimadoBase = Math.max(2, Math.ceil(tokensEstimados / 1000)); // Mínimo de 2 créditos para arquivo
+      let custoEstimadoBase = Math.max(2, Math.ceil(tokensEstimados / 1000)); 
       
       let faixa = "Padrão";
       if (tamanho > 150000) { 
@@ -2918,20 +2940,29 @@ function aoSelecionarArquivo(input){
           faixa = "Extensa"; 
       }
       
-      document.getElementById('attachName').textContent = arquivoAnexado + ` (Pronto - ~${custoEstimadoBase} créditos base)`;
+      // Atualiza o título do card para mostrar o custo estimado
+      const card = document.querySelector('.attach-card');
+      if (card) {
+          card.title = `${arquivoAnexado} (Pronto - ~${custoEstimadoBase} créditos base)`;
+      }
   });
   input.value = '';
-  }
-  
+  } 
 function removerAnexo(){
   arquivoAnexado = null;
   textoArquivoExtraido = ""; 
   imagensAnexadas = []; 
   isImageAttached = false; 
-  isDriveFile = false; // <-- NOVO: Reseta a marcação do Drive
-  document.getElementById('attachPreview').classList.remove('active');
-  document.getElementById('attachName').textContent = '';
-}
+  isDriveFile = false; 
+  
+  const container = document.getElementById('attachPreviewContainer');
+  if (container) {
+      container.innerHTML = '';
+      container.style.display = 'none';
+  }
+  const input = document.getElementById('fileInput');
+  if (input) input.value = ''; // Limpa o input para permitir o mesmo arquivo novamente
+  }
 function iniciarLeitura(nomeArquivo){
 document.getElementById('dashWelcome').style.display = 'none';
 var area = document.getElementById('chatMessages');
