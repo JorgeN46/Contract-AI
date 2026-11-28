@@ -1,77 +1,64 @@
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+const { buffer } = require('micro');
+const Stripe = require('stripe');
 const { createClient } = require('@supabase/supabase-js');
 
-// Inicializa o Supabase com a chave de Admin (para poder atualizar qualquer usuário)
-const supabaseAdmin = createClient(
-  process.env.URL_SUPABASE || '',
-  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const supabaseAdmin = createClient(process.env.URL_SUPABASE, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-module.exports = async function handler(req, res) {
+module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
 
+  // 1. Pega o corpo bruto (Raw Body) para o Stripe validar
+  const rawBody = await buffer(req);
   const sig = req.headers['stripe-signature'];
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   let event;
 
   try {
-    // 1. Verifica se a requisição veio realmente do Stripe
-    // Nota: Na Vercel, o body já vem parseado. O Stripe exige o body "cru" (string).
-    // Usamos o req.body se for string, ou JSON.stringify se for objeto (dependendo da config da Vercel).
-    const payload = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-    event = stripe.webhooks.constructEvent(payload, sig, webhookSecret);
+    event = stripe.webhooks.constructEvent(rawBody, sig, process.env.STRIPE_WEBHOOK_SECRET);
   } catch (err) {
-    console.error(`Erro na verificação do Webhook: ${err.message}`);
+    console.error('Webhook Error:', err.message);
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
-  // 2. Lida com o evento de Checkout concluído
+  // 2. Idempotência (Evita processar o mesmo pagamento duas vezes)
+  const { data: existingEvent } = await supabaseAdmin.from('stripe_events').select('id').eq('id', event.id).single();
+  if (existingEvent) return res.status(200).json({ received: true });
+
+  // 3. Processa o evento
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
+    const userId = session.client_reference_id; // O ID do Supabase vem aqui!
     
-    // Pega o e-mail do cliente que pagou
-    const customerEmail = session.customer_details.email;
-    
-    // Descobre qual plano foi comprado (você pode usar o valor ou o ID do produto)
-    // Exemplo: se o valor for 5990 (R$ 59,90), é o Essencial. Se for 11990, é o Profissional.
-    const amountTotal = session.amount_total; 
-    let plano = 'essencial';
-    let creditos = 150;
-    
-    if (amountTotal >= 11990) {
-      plano = 'profissional';
-      creditos = 400;
+    let creditosParaAdicionar = 0;
+    let planoName = '';
+
+    if (session.amount_total === 5990) { // R$ 59,90
+        creditosParaAdicionar = 8000;
+        planoName = 'essencial';
+    } else if (session.amount_total === 11990) { // R$ 119,90
+        creditosParaAdicionar = 20000;
+        planoName = 'profissional';
     }
 
-    console.log(`Pagamento aprovado para: ${customerEmail} - Plano: ${plano}`);
-
-    // 3. Atualiza o banco de dados do Supabase
-    // Buscamos o usuário pelo e-mail na tabela profiles
-    try {
-      let { data: usuario, error: buscaError } = await supabaseAdmin
-        .from('profiles')
-        .select('id')
-        .eq('email', customerEmail) // Certifique-se de que a coluna 'email' existe na tabela profiles
-        .maybeSingle();
-
-      if (usuario) {
-        await supabaseAdmin
-          .from('profiles')
-          .update({ 
-            plan: plano, 
-            credits: creditos // Dá os créditos do plano
-          })
-          .eq('id', usuario.id);
-        
-        console.log(`Usuário ${customerEmail} atualizado para o plano ${plano}.`);
-      } else {
-        console.log(`Usuário não encontrado na tabela profiles: ${customerEmail}`);
-      }
-    } catch (dbError) {
-      console.error("Erro ao atualizar banco:", dbError);
+    if (userId && creditosParaAdicionar > 0) {
+      // Registra o evento como processado
+      await supabaseAdmin.from('stripe_events').insert({ id: event.id });
+      
+      // Adiciona os créditos e atualiza o plano
+      const { data: profile } = await supabaseAdmin.from('profiles').select('credits').eq('id', userId).single();
+      await supabaseAdmin.from('profiles').update({ 
+          credits: (profile.credits || 0) + creditosParaAdicionar,
+          plan: planoName
+      }).eq('id', userId);
+      
+      console.log(`✅ Usuário ${userId} agora é ${planoName} com +${creditosParaAdicionar} créditos!`);
     }
   }
 
-  // 4. Responde ao Stripe que recebeu o evento com sucesso
   res.status(200).json({ received: true });
+};
+
+// IMPORTANTE NA VERCEL:
+module.exports.config = {
+  api: { bodyParser: false } // Desativa o parser padrão
 };
