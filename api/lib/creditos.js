@@ -1,53 +1,44 @@
-// Arquivo: api/lib/creditos.js
+// api/lib/creditos.js
 
 async function verificarEDebitarCreditos(supabaseAdmin, userId, fileText, images) {
-  if (!userId) return { profile: null, custoEstimado: 1, error: null };
+  if (!userId) return { profile: null, custoEstimado: 1, error: "Usuário não logado." };
 
   try {
     let { data: profile, error } = await supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle();
-    if (error) {
-      console.error("Erro ao buscar perfil:", error.message);
-      return { profile: null, custoEstimado: 1, error: null };
+    if (error || !profile) {
+      console.error("Erro ao buscar perfil:", error?.message);
+      return { profile: null, custoEstimado: 1, error: "Perfil não encontrado." };
     }
 
-    if (profile) {
-      // 1. CÁLCULO DA RESERVA (ESTIMATIVA)
-      let custoEstimado = 1;
-      
-      // Custo por imagem
-      if (images && images.length > 0) custoEstimado += (images.length * 5);
-      
-      // Custo por arquivo (1 crédito a cada 4.000 caracteres, com mínimo de 2)
-      if (fileText && fileText.trim().length > 0) {
-        custoEstimado += Math.max(2, Math.ceil(fileText.length / 4000));
-      }
+    // 1. CÁLCULO DA RESERVA (ESTIMATIVA)
+    let custoEstimado = 1;
+    
+    if (images && images.length > 0) custoEstimado += (images.length * 5);
+    if (fileText && fileText.trim().length > 0) custoEstimado += Math.max(2, Math.ceil(fileText.length / 4000));
 
-      // Margem de segurança de 10% para não estourar o saldo durante o processamento
-      custoEstimado = Math.ceil(custoEstimado * 1.1);
+    custoEstimado = Math.ceil(custoEstimado * 1.1); // 10% de margem
 
-      // 2. Verifica se tem saldo
-      if (profile.credits < custoEstimado) {
+    // 2. DEBITA DE FORMA ATÔMICA VIA RPC (Evita race condition)
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('debitar_creditos_seguro', {
+        p_user_id: userId,
+        p_custo: custoEstimado
+    });
+
+    if (rpcError) {
         return { 
           profile: null, 
           custoEstimado: 0, 
-          error: `Créditos insuficientes. Esta operação precisa de ${custoEstimado} créditos, mas você tem ${profile.credits}. Faça upgrade.`
+          error: `Créditos insuficientes. Esta operação precisa de ${custoEstimado} créditos.` 
         };
-      }
-
-      // 3. Debita do banco (reserva)
-      await supabaseAdmin.from('profiles').update({ 
-         credits: profile.credits - custoEstimado
-      }).eq('id', userId);
-
-      profile.credits -= custoEstimado;
-
-      return { profile, custoEstimado, error: null };
     }
 
-    return { profile: null, custoEstimado: 1, error: null };
+    // Atualiza o objeto em memória com o novo saldo retornado
+    profile.credits = rpcResult[0].novo_saldo;
+
+    return { profile, custoEstimado, error: null };
   } catch (err) {
-    console.error("Falha na checagem de créditos, o chat continuará:", err.message);
-    return { profile: null, custoEstimado: 1, error: null };
+    console.error("Falha na checagem de créditos:", err.message);
+    return { profile: null, custoEstimado: 1, error: "Erro interno no servidor." };
   }
 }
 
@@ -55,19 +46,17 @@ async function registrarUsoTokens(supabaseAdmin, userId, tokensInfo, custoEstima
   if (!tokensInfo || !userId || !supabaseAdmin || !profile) return;
 
   try {
-    // 1. CÁLCULO DO CUSTO REAL (1 crédito = 1.000 tokens)
+    // 1. CÁLCULO DO CUSTO REAL
     const tokensTotais = tokensInfo.prompt + tokensInfo.output;
     let custoBase = Math.max(1, Math.ceil(tokensTotais / 1000)); 
 
-    // 2. APLICA O MULTIPLICADOR DO MODELO
+    // 2. MULTIPLICADOR DO MODELO
     let multiplicador = 1;
-    
     if (modeloUsado.includes('opus') || modeloUsado.includes('sonnet') || modeloUsado.includes('gpt-4o')) {
-        multiplicador = 5; // Modelos Ultra Premium
+        multiplicador = 5; 
     } else if (modeloUsado.includes('gemini-3.8-pro') || modeloUsado.includes('deepseek-chat')) {
-        multiplicador = 3; // Modelos Avançados
+        multiplicador = 3; 
     }
-    // Gemini Flash e Llama ficam com multiplicador 1x (Econômicos)
 
     let custoRealTokens = custoBase * multiplicador;
     let custoRealImagens = imagesCount * 5;
@@ -87,7 +76,7 @@ async function registrarUsoTokens(supabaseAdmin, userId, tokensInfo, custoEstima
       await supabaseAdmin.from('profiles').update({ credits: novoSaldo }).eq('id', userId);
     }
 
-    // 4. SALVA NO HISTÓRICO
+    // 4. HISTÓRICO
     await supabaseAdmin.from('credit_history').insert({
       user_id: userId,
       action: imagesCount > 0 ? 'Análise com Imagem' : (custoRealTotal > 10 ? 'Análise Pesada' : 'Conversa Padrão'),
@@ -96,7 +85,7 @@ async function registrarUsoTokens(supabaseAdmin, userId, tokensInfo, custoEstima
       cost_credits: custoRealTotal
     });
 
-    console.log(`[Créditos] Modelo: ${modeloUsado} | Mult: ${multiplicador}x | Gasto: ${custoRealTotal} créditos | Saldo final: ${novoSaldo}`);
+    console.log(`[Créditos] Modelo: ${modeloUsado} | Mult: ${multiplicador}x | Gasto: ${custoRealTotal} | Saldo final: ${novoSaldo}`);
 
   } catch (err) {
     console.error("Erro ao registrar uso de tokens:", err);
