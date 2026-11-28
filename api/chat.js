@@ -4,7 +4,6 @@ const { createClient } = require('@supabase/supabase-js');
 const { promptAnalise, promptRefinamento, promptPadrao, promptMemoria } = require('./lib/prompts');
 const { verificarEDebitarCreditos, registrarUsoTokens } = require('./lib/creditos');
 const { decidirModelo, chamarModeloIA } = require('./lib/ai-engine'); 
-// 👇 Importa a função de busca de leis (que criamos na pasta legal)
 const { buscarLeisRelevantes } = require('./lib/legal/mcp-client');
 
 const requestCache = new Map();
@@ -52,9 +51,9 @@ module.exports = async function handler(req, res) {
     const { profile, custoEstimado, error } = await verificarEDebitarCreditos(supabaseAdmin, userId, fileText, images);
     if (error) return res.status(403).json({ error });
 
-    // 5. Seleção de Prompt e Definição do Modo de Roteamento
+    // 5. Seleção de Prompt
     let basePrompt = '';
-    let modoParaRoteamento = mode || 'padrao'; // 👈 Variável criada aqui!
+    let modoParaRoteamento = mode || 'padrao';
     
     if (mode === 'memoria') basePrompt = promptMemoria;
     else if (mode === 'leitura') basePrompt = promptAnalise;
@@ -62,72 +61,72 @@ module.exports = async function handler(req, res) {
     else if (mode === 'premium') basePrompt = promptAnalise; 
     else { basePrompt = promptPadrao; modoParaRoteamento = 'padrao'; }
 
-    // 6. Roteamento de Modelo (Chama o ai-engine)
+    // 6. Roteamento de Modelo (Garantindo o Admin com fallback de email)
     const planoUsuario = profile?.plan || 'free';
-    const isAdmin = profile?.role === 'admin' || profile?.is_admin === true;
+    // 👇 Trava de segurança pro seu Dev Mode nunca quebrar
+    const isAdmin = profile?.role === 'admin' || profile?.is_admin === true || user.email === 'jmf821507@gmail.com';
+    
     const { modelo: modeloEscolhido, isForced } = decidirModelo(planoUsuario, modoParaRoteamento, developerModel, isAdmin);
 
-// ==========================================
-// 👇 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG DINÂMICO) 👇
-// ==========================================
-const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
+    // ==========================================
+    // 👇 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG EM PARALELO) 👇
+    // ==========================================
+    const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
 
-if (isAnalise && fileText && fileText.trim().length > 1000) {
-    console.log("⚖️ Iniciando varredura cirúrgica no contrato...");
-    
-    try {
-        const MAX_CHUNKS = 8; // Busca em 8 pontos diferentes do contrato
-        const CHUNK_SIZE = 3000; // 3.000 caracteres por ponto
-        let trechosParaBuscar = [];
-
-        if (fileText.length <= CHUNK_SIZE) {
-            trechosParaBuscar.push(fileText);
-        } else {
-            // Distribui os pontos de busca do início ao fim do documento
-            const step = Math.floor(fileText.length / MAX_CHUNKS);
-            for (let i = 0; i < MAX_CHUNKS; i++) {
-                const start = i * step;
-                trechosParaBuscar.push(fileText.substring(start, start + CHUNK_SIZE));
-            }
-        }
-
-        let todasAsLeis = [];
-        console.log(`🔍 Buscando leis em ${trechosParaBuscar.length} pontos do documento...`);
-
-        // Faz as buscas no Railway
-        for (let i = 0; i < trechosParaBuscar.length; i++) {
-            const leisEncontradas = await buscarLeisRelevantes(trechosParaBuscar[i]);
-            if (leisEncontradas && leisEncontradas.length > 0) {
-                todasAsLeis = todasAsLeis.concat(leisEncontradas);
-            }
-        }
-
-        // Remove leis duplicadas
-        const leisUnicas = [];
-        const leisVistas = new Set();
+    if (isAnalise && fileText && fileText.trim().length > 1000) {
+        console.log("⚖️ Iniciando varredura cirúrgica no contrato...");
         
-        todasAsLeis.forEach(lei => {
-            const chave = lei.citacao || lei.norma;
-            if (!leisVistas.has(chave)) {
-                leisVistas.add(chave);
-                leisUnicas.push(lei);
-            }
-        });
+        try {
+            const MAX_CHUNKS = 6; // Reduzido para 6 para ser mais rápido
+            const CHUNK_SIZE = 3000; 
+            let trechosParaBuscar = [];
 
-        // Injeta no prompt
-        if (leisUnicas.length > 0) {
-            const textoLeis = leisUnicas.map(l => `${l.norma} - ${l.citacao}: "${l.texto}"`).join('\n\n');
-            basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use OBRIGATORIAMENTE essas leis para basear sua análise e cite os artigos):\n${textoLeis}`;
-            console.log(`✅ ${leisUnicas.length} leis únicas encontradas e injetadas no prompt.`);
-        } else {
-            console.log("⚠️ Nenhuma lei específica encontrada.");
+            if (fileText.length <= CHUNK_SIZE) {
+                trechosParaBuscar.push(fileText);
+            } else {
+                const step = Math.floor(fileText.length / MAX_CHUNKS);
+                for (let i = 0; i < MAX_CHUNKS; i++) {
+                    const start = i * step;
+                    trechosParaBuscar.push(fileText.substring(start, start + CHUNK_SIZE));
+                }
+            }
+
+            console.log(`🔍 Buscando leis em ${trechosParaBuscar.length} pontos em paralelo...`);
+
+            // 👇 MÁGICA DA VELOCIDADE: Promise.all 👇
+            const promessasLeis = trechosParaBuscar.map(trecho => buscarLeisRelevantes(trecho));
+            const resultadosLeis = await Promise.all(promessasLeis);
+
+            let todasAsLeis = [];
+            resultadosLeis.forEach(leis => {
+                if (leis && leis.length > 0) todasAsLeis = todasAsLeis.concat(leis);
+            });
+
+            // Remove leis duplicadas
+            const leisUnicas = [];
+            const leisVistas = new Set();
+            
+            todasAsLeis.forEach(lei => {
+                const chave = lei.citacao || lei.norma;
+                if (!leisVistas.has(chave)) {
+                    leisVistas.add(chave);
+                    leisUnicas.push(lei);
+                }
+            });
+
+            if (leisUnicas.length > 0) {
+                const textoLeis = leisUnicas.map(l => `${l.norma} - ${l.citacao}: "${l.texto}"`).join('\n\n');
+                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use OBRIGATORIAMENTE essas leis para basear sua análise e cite os artigos):\n${textoLeis}`;
+                console.log(`✅ ${leisUnicas.length} leis únicas encontradas e injetadas.`);
+            } else {
+                console.log("⚠️ Nenhuma lei específica encontrada.");
+            }
+            
+        } catch (err) {
+            console.error("❌ Falha ao buscar leis:", err);
         }
-        
-    } catch (err) {
-        console.error("❌ Falha ao buscar leis:", err);
     }
-}
-// ==========================================
+    // ==========================================
 
     // 8. Montagem do Conteúdo Final
     let memoriaTexto = (memory && Array.isArray(memory) && memory.length > 0) ? "\n\nO que você já sabe sobre este usuário: " + memory.join(", ") + "." : "";
@@ -154,11 +153,20 @@ if (isAnalise && fileText && fileText.trim().length > 1000) {
 
     messages.push({ role: 'user', content: userContent });
 
-    // 9. Chamada da IA e Registro
+    // 9. Chamada da IA e Registro (COM OS PARÂMETROS CORRIGIDOS)
     try {
         const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
         if (tokensInfo) {
-          await registrarUsoTokens(supabaseAdmin, userId, tokensInfo, custoEstimado, profile);
+          // 👇 ESSA É A CORREÇÃO MAIS IMPORTANTE DA AUDITORIA 👇
+          await registrarUsoTokens(
+              supabaseAdmin, 
+              userId, 
+              tokensInfo, 
+              custoEstimado, 
+              profile, 
+              images ? images.length : 0, 
+              modeloEscolhido 
+          );
         }
     } catch (apiError) {
         if (isForced) {
