@@ -24,6 +24,7 @@ module.exports = async function handler(req, res) {
 
     const token = authHeader.split(' ')[1];
     const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    const userId = user.id; 
     if (authError || !user) return res.status(401).json({ error: 'Sessão expirada.' });
 
     const userId = user.id;
