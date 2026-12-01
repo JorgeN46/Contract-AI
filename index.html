@@ -2366,20 +2366,28 @@ async function salvarConversaAtual() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session || !session.user) return;
 
+    // 👇 Identifica se é o Admin (usa o e-mail como trava de segurança)
+    const isAdmin = session.user.email === 'jmf821507@gmail.com';
+
     var primeiraMsg = conversaAtual.find(m => m.role === 'user');
     var titulo = primeiraMsg ? primeiraMsg.content.substring(0, 30) + '...' : 'Nova conversa';
 
-    // 1. Cria a conversa se não existir
+    // 1. Cria a conversa
     if (!idConversaAtual) {
       let { data, error } = await supabase.from('conversations').insert([{ user_id: session.user.id, title: titulo }]).select();
+      
       if (error) { 
-          alert("❌ Erro ao criar conversa: " + error.message);
+          // 👇 Se der erro, mostra o alerta VERMELHO apenas para o Admin
+          if (isAdmin) {
+              alert("🚨 [ADMIN] Erro ao criar conversa: " + error.message);
+          }
+          console.error("Erro ao criar conversa:", error);
           return; 
       }
       idConversaAtual = data[0].id; 
     }
 
-    // 2. Salva as mensagens novas
+    // 2. Salva as mensagens
     var novas = conversaAtual.slice(lastSavedIndex);
     if (novas.length > 0) {
         const mensagensParaSalvar = novas.map(msg => ({
@@ -2389,18 +2397,29 @@ async function salvarConversaAtual() {
         }));
 
         const { error: msgError } = await supabase.from('messages').insert(mensagensParaSalvar);
+        
         if (msgError) { 
-            alert("❌ Erro ao salvar mensagens: " + msgError.message);
+            // 👇 Se der erro, mostra o alerta VERMELHO apenas para o Admin
+            if (isAdmin) {
+                alert("🚨 [ADMIN] Erro ao salvar mensagem: " + msgError.message);
+            }
+            console.error("Erro ao salvar mensagem:", msgError);
             return; 
         }
+        
         lastSavedIndex = conversaAtual.length;
+        
         if (typeof renderizarHistorico === 'function') renderizarHistorico();
     }
+    
   } catch (err) {
     console.error("Erro inesperado ao salvar:", err);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session && session.user.email === 'jmf821507@gmail.com') {
+        alert("🚨 [ADMIN] Erro inesperado no salvamento: " + err.message);
+    }
   }
 }
-
 async function carregarConversa(id){
   console.log("🔄 Tentando carregar ID:", id);
   var area = document.getElementById('chatMessages');
