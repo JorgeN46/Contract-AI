@@ -27,7 +27,6 @@ module.exports = async function handler(req, res) {
     const userId = user.id; 
     if (authError || !user) return res.status(401).json({ error: 'Sessão expirada.' });
 
-    const userId = user.id;
     const { message, fileText, systemPrompt, mode, history, images, memory, developerModel } = req.body;
 
     // 2. Validação Antecipada
