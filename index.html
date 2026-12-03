@@ -2784,6 +2784,27 @@ async function carregarConversa(id){
       console.error("❌ Erro fatal:", err);
   }
 }
+function adicionarBotaoCopiarCodigo() {
+    document.querySelectorAll('.msg.ai pre').forEach(bloco => {
+        if (bloco.querySelector('.btn-copy-code')) return; // Evita duplicar
+
+        const botao = document.createElement('button');
+        botao.className = 'btn-copy-code';
+        botao.innerText = 'Copiar';
+        botao.style.cssText = 'position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: 0.2s;';
+        
+        // Posiciona o botão em relação ao bloco pre
+        bloco.style.position = 'relative';
+
+        botao.onclick = () => {
+            navigator.clipboard.writeText(bloco.innerText.replace('Copiar', '').trim());
+            botao.innerText = 'Copiado!';
+            setTimeout(() => botao.innerText = 'Copiar', 2000);
+        };
+
+        bloco.appendChild(botao);
+    });
+}
 function toggleSidebar(){
 document.getElementById('sidebar').classList.toggle('open');
 document.getElementById('sidebarOverlay').classList.toggle('open');
