@@ -1016,6 +1016,33 @@ p.lead{font-size:18px;color:rgba(255,255,255,.7);margin-top:20px;max-width:640px
 .attach-card .attach-remove:hover {
     background: #ef4444;
 }
+/* Corrige o bloco de código vazando na tela */
+.msg.ai pre {
+    background: #1e1e1e !important; /* Fundo escuro estilo VS Code */
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    border-radius: 8px !important;
+    padding: 12px !important;
+    margin: 12px 0 !important;
+    overflow-x: auto !important; /* Permite rolar para o lado */
+    max-width: 100% !important;
+}
+
+.msg.ai code {
+    font-family: 'Courier New', Courier, monospace !important;
+    font-size: 13px !important;
+    color: #d4d4d4 !important;
+    white-space: pre !important;
+    word-wrap: normal !important;
+}
+
+/* Estilo do Scrollbar do código (opcional) */
+.msg.ai pre::-webkit-scrollbar {
+    height: 6px;
+}
+.msg.ai pre::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
