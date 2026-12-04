@@ -1151,7 +1151,7 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       atualizarDadosUsuario(session.user.email);
       renderizarHistorico();
       
-      // 2. Sua trava de segurança: Mantém o usuário na tela atual (não chuta se estiver no chat)
+      // 2. Trava de segurança: Mantém o usuário na tela atual (não chuta se estiver no chat ou no workspace)
       var telaAtual = document.querySelector('.screen.active');
       if (telaAtual && (telaAtual.id === 'screen-login' || telaAtual.id === 'screen-landing')) {
           go('dashboard'); 
@@ -1163,8 +1163,8 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       try {
           const { data: profile } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
           
-          // Valida se é admin (verifica role, is_admin ou email de segurança)
-          const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true || session.user.email === 'jmf821507@gmail.com');
+          // Valida se é admin (apenas pelo banco de dados, sem e-mail exposto no código)
+          const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
 
           // Mostra/Esconde o botão de Modelos no Chat (btn-model-selector)
           const btnSelector = document.getElementById('btn-model-selector');
@@ -1243,6 +1243,12 @@ supabase.auth.onAuthStateChange(async (event, session) => {
     go('landing'); 
   }
 });
+
+// ==========================================
+// 5. INICIALIZAÇÃO DA TELA
+// ==========================================
+// Força o início na Landing Page para evitar o "pisca-pisca" de telas
+go('landing');
 </script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script>
@@ -1262,7 +1268,8 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="https://github.com/user-attachments/assets/c9ae4cf3-7065-41cb-ab7d-c37a706b9847">
-
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+    
 <!-- DETECTOR DE ERROS (SCRIPT) -->
 <script>
  window.onerror = function(message, source, lineno, colno, error) {
@@ -5741,21 +5748,5 @@ function atualizarPreview() {
     </div>
 </div>
 <script>
-  // Força a limpeza de Service Workers antigos e registra o novo
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(function(registrations) {
-      for(let registration of registrations) {
-        registration.unregister();
-        console.log("Service Worker antigo removido.");
-      }
-      // Registra o novo
-      navigator.serviceWorker.register('/service-worker.js').then(function() {
-        console.log("Novo Service Worker registrado.");
-      }).catch(function(err) {
-        console.error("Erro ao registrar Service Worker:", err);
-      });
-    });
-  }
-</script>
 </body>
 </html>
