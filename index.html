@@ -44,8 +44,27 @@ p.lead{font-size:18px;color:rgba(255,255,255,.7);margin-top:20px;max-width:640px
 @media(min-width:1024px){.grid.g3{grid-template-columns:repeat(3,1fr)}.grid.g4{grid-template-columns:repeat(4,1fr)}}
 .icon-box{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;margin-bottom:16px;background:rgba(79,141,255,.15);border:1px solid rgba(255,255,255,.1)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.screen{display:none}
-.screen.active{display:block}
+/* Garante que TODAS as telas comecem escondidas */
+.screen {
+    display: none !important; 
+}
+
+/* Garante que apenas a tela ativa apareça */
+.screen.active {
+    display: block !important;
+}
+
+/* Tratamento especial para a tela do Workspace, que precisa de flexbox para o editor e preview */
+#screen-workspace.active {
+    display: flex !important; 
+    flex-direction: column;
+}
+
+/* Impede que a Landing Page (que tem fundo escuro) vaze */
+#screen-landing {
+    min-height: 100vh;
+    background: #070b14; /* Cor de fundo para cobrir qualquer coisa atrás */
+}
 .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 /* Card de Login Premium */
 .login-card {
@@ -2300,17 +2319,28 @@ document.getElementById('modalOverlay').classList.remove('open');
 document.getElementById('modalBox').classList.remove('open');
 }
 function go(name){
+  // 1. Esconde todas as telas
   document.querySelectorAll('.screen').forEach(function(s){ 
       s.classList.remove('active'); 
-      s.style.display = 'none'; // Esconde todas
+      s.style.display = 'none'; 
   });
   
+  // 2. Encontra a tela desejada
   var telaAlvo = document.getElementById('screen-' + name);
+  
   if (telaAlvo) {
       telaAlvo.classList.add('active');
-      telaAlvo.style.display = 'block'; // Força a exibição
+      
+      // 👇 A CORREÇÃO ESTÁ AQUI 👇
+      // Se for o Workspace, usa 'flex'. Se não, usa 'block'.
+      if (name === 'workspace') {
+          telaAlvo.style.display = 'flex';
+      } else {
+          telaAlvo.style.display = 'block';
+      }
+      
   } else {
-      console.error("Tela não encontrada:", name);
+      console.error("Tela não encontrada: screen-" + name);
   }
   
   window.scrollTo(0,0);
