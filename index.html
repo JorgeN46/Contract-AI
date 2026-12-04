@@ -3441,7 +3441,7 @@ async function chamarIA(mensagemUsuario){
     btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(textoFinalLimpo, btnCanva); };
     actions.appendChild(btnCanva);
 
-    // 4. Botão Ver Cláusulas (Apenas no Modo Análise - Também fica nos extras)
+       // 4. Botão Ver Cláusulas (Apenas no Modo Análise - Também fica nos extras)
     if (modoAtual === 'leitura') {
         var btnClausulas = document.createElement('button');
         btnClausulas.className = 'msg-action-btn btn-extra';
@@ -3449,7 +3449,13 @@ async function chamarIA(mensagemUsuario){
         btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
         btnClausulas.style.borderColor = '#4fd1c5';
         btnClausulas.style.color = '#4fd1c5';
-        btnClausulas.onclick = function(e) { e.stopPropagation(); mostrarClausulasNoDrawer(nova conversa); };
+        
+        // 👇 CORREÇÃO AQUI: Trocamos "nova conversa" pelo texto da IA
+        btnClausulas.onclick = function(e) { 
+            e.stopPropagation(); 
+            mostrarClausulasNoDrawer(textoFinalLimpo); 
+        };
+        
         actions.appendChild(btnClausulas);
     }
     
