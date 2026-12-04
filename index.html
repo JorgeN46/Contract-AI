@@ -1911,7 +1911,29 @@ Sair da conta
 </div>
 </div><!-- /settings-personalizacao -->
 
-<!-- ============ TELA 6: MEMÓRIA ============ -->
+<!-- ============ TELA 6: WORKSCPACE ============ -->
+<div id="screen-workspace" class="screen" style="background: #070b14; height: 100vh; display: none; flex-direction: column;">
+    <div style="padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+        <div style="display:flex; align-items:center; gap:8px;">
+            <button onclick="go('dashboard')" class="back-btn" style="padding:8px;">←</button>
+            <h2 style="color:#fff; font-size:18px; margin:0;">🛠️ Macrus Workspace</h2>
+        </div>
+        <button onclick="atualizarPreview()" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;">▶ Executar</button>
+    </div>
+
+    <div style="display: flex; flex: 1; overflow: hidden; flex-direction: row;">
+        <div style="flex: 1; display: flex; flex-direction: column; border-right: 1px solid rgba(255,255,255,0.1);">
+            <div style="background: #0b1220; padding: 8px; font-size: 11px; color: #888;">CÓDIGO</div>
+            <textarea id="workspace-editor" style="flex: 1; background: #1e1e1e; color: #d4d4d4; font-family: monospace; font-size: 14px; border: none; padding: 16px; outline: none; resize: none; white-space: pre; overflow-x: auto;" spellcheck="false"></textarea>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; background: #fff;">
+            <div style="background: #f1f5f9; padding: 8px; font-size: 11px; color: #666;">PREVIEW</div>
+            <iframe id="workspace-preview" style="flex: 1; border: none; width: 100%; height: 100%;"></iframe>
+        </div>
+    </div>
+</div>
+  
+<!-- ============ TELA 7: MEMÓRIA ============ -->
 <div id="screen-settings-memoria" class="screen">
 <div class="wrap" style="min-height:100vh;padding:60px 24px 80px;max-width:560px">
 <button class="back-btn" onclick="go('settings')" title="Voltar">
@@ -1924,7 +1946,7 @@ Sair da conta
 </div>
 </div><!-- /settings-memoria -->
 
-<!-- ============ TELA 7: PLUGINS ============ -->
+<!-- ============ TELA 8: PLUGINS ============ -->
 <div id="screen-settings-plugins" class="screen">
 <div class="wrap" style="min-height:100vh;padding:60px 24px 80px;max-width:560px">
   <button class="back-btn" onclick="go('settings')" title="Voltar">
@@ -1982,7 +2004,7 @@ Sair da conta
 </div>
 </div><!-- /settings-plugins -->
 
-<!-- ============ TELA 8: PLANOS E LIMITES ============ -->
+<!-- ============ TELA 9: PLANOS E LIMITES ============ -->
 <div id="screen-settings-planos" class="screen">
 <div class="wrap" style="min-height:100vh;padding:60px 24px 80px;max-width:560px">
   
@@ -2071,7 +2093,7 @@ Sair da conta
 </div>
 </div><!-- /settings-planos -->
 
-<!-- ============ TELA 9: ADMIN PANEL ============ -->
+<!-- ============ TELA 10: ADMIN PANEL ============ -->
 <div id="screen-settings-admin" class="screen">
 <div class="wrap" style="min-height:100vh;padding:60px 24px 80px;max-width:800px">
   
@@ -5705,33 +5727,5 @@ function atualizarPreview() {
     });
   }
 </script>
-<div id="screen-workspace" class="screen" style="background: #070b14; height: 100vh; display: none; flex-direction: column;">
-    
-    <!-- Topo do Workspace -->
-    <div style="padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
-        <div style="display:flex; align-items:center; gap:8px;">
-            <button onclick="go('dashboard')" class="back-btn" style="padding:8px;">←</button>
-            <h2 style="color:#fff; font-size:18px; margin:0;">🛠️ Macrus Workspace</h2>
-        </div>
-        <button onclick="atualizarPreview()" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;">▶ Executar / Atualizar</button>
-    </div>
-
-    <!-- Área Principal (Editor e Preview) -->
-    <div style="display: flex; flex: 1; overflow: hidden; flex-direction: row;">
-        
-        <!-- Editor de Código (Esquerda) -->
-        <div style="flex: 1; display: flex; flex-direction: column; border-right: 1px solid rgba(255,255,255,0.1);">
-            <div style="background: #0b1220; padding: 8px; font-size: 11px; color: #888; text-transform: uppercase;">Código (HTML/CSS/JS)</div>
-            <textarea id="workspace-editor" style="flex: 1; background: #1e1e1e; color: #d4d4d4; font-family: monospace; font-size: 14px; border: none; padding: 16px; outline: none; resize: none; white-space: pre; overflow-wrap: normal; overflow-x: auto;" spellcheck="false"></textarea>
-        </div>
-
-        <!-- Visualização (Direita) -->
-        <div style="flex: 1; display: flex; flex-direction: column; background: #fff;">
-            <div style="background: #f1f5f9; padding: 8px; font-size: 11px; color: #666; text-transform: uppercase;">Preview (Visualização)</div>
-            <iframe id="workspace-preview" style="flex: 1; border: none; width: 100%; height: 100%; background: #fff;"></iframe>
-        </div>
-        
-    </div>
-</div>
 </body>
 </html>
