@@ -1043,6 +1043,26 @@ p.lead{font-size:18px;color:rgba(255,255,255,.7);margin-top:20px;max-width:640px
     background: rgba(255,255,255,0.2);
     border-radius: 4px;
 }
+/* Estilo do botão de copiar dentro do código */
+.btn-copy-code {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+    font-family: sans-serif;
+    z-index: 10;
+}
+.btn-copy-code:hover {
+    background: rgba(79, 141, 255, 0.3);
+    border-color: #4f8dff;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1628,6 +1648,12 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 <div style="padding: 16px 20px 0;">
   <button onclick="novoChat(); toggleSidebar();" class="btn btn-primary" style="width:100%; padding:10px; font-size:14px; display:flex; justify-content:center; align-items:center; gap:8px;">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <div style="padding: 0 20px 16px 20px;">
+  <button onclick="abrirWorkspace()" class="btn btn-ghost" style="width:100%; padding:12px; font-size:14px; display:flex; justify-content:center; align-items:center; gap:8px; border-color:rgba(245,158,11,0.3); color:#f59e0b;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+    Área de Código
+  </button>
+</div>
     Nova Conversa
   </button>
 </div>
@@ -2155,6 +2181,36 @@ Sair da conta
   
 </div>
 </div><!-- /settings-admin -->
+
+<!-- TELA 10: WORKSPACE (Área de Código) -->
+<div id="screen-workspace" class="screen" style="background: #070b14; height: 100vh; display: none; flex-direction: column;">
+    
+    <!-- Topo do Workspace -->
+    <div style="padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+        <div style="display:flex; align-items:center; gap:8px;">
+            <button onclick="go('dashboard')" class="back-btn" style="padding:8px;">←</button>
+            <h2 style="color:#fff; font-size:18px; margin:0;">🛠️ Macrus Workspace</h2>
+        </div>
+        <button onclick="atualizarPreview()" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;">▶ Executar / Atualizar</button>
+    </div>
+
+    <!-- Área Principal (Editor e Preview) -->
+    <div style="display: flex; flex: 1; overflow: hidden; flex-direction: row;">
+        
+        <!-- Editor de Código (Esquerda) -->
+        <div style="flex: 1; display: flex; flex-direction: column; border-right: 1px solid rgba(255,255,255,0.1);">
+            <div style="background: #0b1220; padding: 8px; font-size: 11px; color: #888; text-transform: uppercase;">Código (HTML/CSS/JS)</div>
+            <textarea id="workspace-editor" style="flex: 1; background: #1e1e1e; color: #d4d4d4; font-family: monospace; font-size: 14px; border: none; padding: 16px; outline: none; resize: none; white-space: pre; overflow-wrap: normal; overflow-x: auto;" spellcheck="false"></textarea>
+        </div>
+
+        <!-- Visualização (Direita) -->
+        <div style="flex: 1; display: flex; flex-direction: column; background: #fff;">
+            <div style="background: #f1f5f9; padding: 8px; font-size: 11px; color: #666; text-transform: uppercase;">Preview (Visualização)</div>
+            <iframe id="workspace-preview" style="flex: 1; border: none; width: 100%; height: 100%; background: #fff;"></iframe>
+        </div>
+        
+    </div>
+</div><!-- /WORKSPACE --> 
 
 <script>
 async function salvarPrompt(){
@@ -2784,27 +2840,6 @@ async function carregarConversa(id){
       console.error("❌ Erro fatal:", err);
   }
 }
-function adicionarBotaoCopiarCodigo() {
-    document.querySelectorAll('.msg.ai pre').forEach(bloco => {
-        if (bloco.querySelector('.btn-copy-code')) return; // Evita duplicar
-
-        const botao = document.createElement('button');
-        botao.className = 'btn-copy-code';
-        botao.innerText = 'Copiar';
-        botao.style.cssText = 'position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: 0.2s;';
-        
-        // Posiciona o botão em relação ao bloco pre
-        bloco.style.position = 'relative';
-
-        botao.onclick = () => {
-            navigator.clipboard.writeText(bloco.innerText.replace('Copiar', '').trim());
-            botao.innerText = 'Copiado!';
-            setTimeout(() => botao.innerText = 'Copiar', 2000);
-        };
-
-        bloco.appendChild(botao);
-    });
-}
 function toggleSidebar(){
 document.getElementById('sidebar').classList.toggle('open');
 document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -3316,7 +3351,8 @@ async function chamarIA(mensagemUsuario){
 
     var contentBoxFinal = divTemp.querySelector('.msg-ai-content');
     contentBoxFinal.innerHTML = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
-    
+    setTimeout(adicionarBotoesCopiar, 100);
+  
     // 👇 EXIBE OS TOKENS E O MODELO REAL USADO 👇
     if (dadosTokens) {
         var tokenInfoDiv = document.createElement('div');
@@ -3413,7 +3449,7 @@ async function chamarIA(mensagemUsuario){
         btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
         btnClausulas.style.borderColor = '#4fd1c5';
         btnClausulas.style.color = '#4fd1c5';
-        btnClausulas.onclick = function(e) { e.stopPropagation(); mostrarClausulasNoDrawer(contentBoxFinal.innerHTML); };
+        btnClausulas.onclick = function(e) { e.stopPropagation(); mostrarClausulasNoDrawer(nova conversa); };
         actions.appendChild(btnClausulas);
     }
     
@@ -3441,6 +3477,27 @@ async function chamarIA(mensagemUsuario){
     }
   }
   }
+function adicionarBotaoCopiarCodigo() {
+    document.querySelectorAll('.msg.ai pre').forEach(bloco => {
+        if (bloco.querySelector('.btn-copy-code')) return; // Evita duplicar
+
+        const botao = document.createElement('button');
+        botao.className = 'btn-copy-code';
+        botao.innerText = 'Copiar';
+        botao.style.cssText = 'position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: 0.2s;';
+        
+        // Posiciona o botão em relação ao bloco pre
+        bloco.style.position = 'relative';
+
+        botao.onclick = () => {
+            navigator.clipboard.writeText(bloco.innerText.replace('Copiar', '').trim());
+            botao.innerText = 'Copiado!';
+            setTimeout(() => botao.innerText = 'Copiar', 2000);
+        };
+
+        bloco.appendChild(botao);
+    });
+}
 function escolherObjetivo(objetivo){
 adicionarMensagemUsuario(objetivo);
 var prompt = '';
@@ -5486,6 +5543,57 @@ async function carregarDadosPlano() {
     } catch (err) {
         console.error("Erro ao carregar dados do plano:", err);
     }
+}
+function adicionarBotoesCopiar() {
+    document.querySelectorAll('.msg.ai pre').forEach(bloco => {
+        if (bloco.querySelector('.btn-copy-code')) return; // Se já tem, não duplica
+
+        bloco.style.position = 'relative';
+        bloco.style.paddingTop = '40px'; // Abre espaço para o botão não cobrir o texto
+
+        const botao = document.createElement('button');
+        botao.className = 'btn-copy-code';
+        botao.innerText = '📋 Copiar';
+        
+        botao.onclick = () => {
+            // Pega só o texto de dentro da tag <code>
+            const codigo = bloco.querySelector('code').innerText;
+            navigator.clipboard.writeText(codigo);
+            botao.innerText = '✅ Copiado!';
+            setTimeout(() => botao.innerText = '📋 Copiar', 2000);
+        };
+
+        bloco.appendChild(botao);
+    });
+}
+function abrirWorkspace() {
+    go('workspace');
+    // Se o editor estiver vazio, coloca um código padrão de teste
+    const editor = document.getElementById('workspace-editor');
+    if (!editor.value) {
+        editor.value = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-slate-900 text-white flex items-center justify-center h-screen">
+    <h1 class="text-4xl font-bold text-blue-500">Olá, Macrus Workspace!</h1>
+</body>
+</html>`;
+        atualizarPreview();
+    }
+}
+
+// Função que pega o código do editor e joga no iframe
+function atualizarPreview() {
+    const codigo = document.getElementById('workspace-editor').value;
+    const iframe = document.getElementById('workspace-preview');
+    
+    // O iframe precisa ser reescrito para rodar o código HTML/JS
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(codigo);
+    doc.close();
 }
 </script>
 <!-- Menu de Contexto do Histórico -->
