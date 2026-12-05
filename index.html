@@ -1083,32 +1083,45 @@ p.lead{font-size:18px;color:rgba(255,255,255,.7);margin-top:20px;max-width:640px
     border-color: #4f8dff;
 }
 </style>
+<!-- Bibliotecas Essenciais -->
 <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Inicialização do Supabase (CRÍTICO: Precisa vir antes do resto) -->
 <script>
-
-
+    var supabaseUrl = 'https://uzmmoypdllnoawunmnxg.supabase.co';
+    var supabaseKey = 'sb_publishable_h167SfQxm19PCEKFCcseSw_mgGxI9th';
+    var supabase = window.supabase.createClient(supabaseUrl, supabaseKey, {
+        auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+        }
+    });
 </script>
+
+<!-- Outras Bibliotecas -->
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<!-- Bibliotecas para gerar PDF e Word -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<!-- KaTeX para renderizar fórmulas matemáticas -->
+
+<!-- KaTeX para fórmulas -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+
+<!-- Configurações PWA e Ícones -->
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#070b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="https://github.com/user-attachments/assets/c9ae4cf3-7065-41cb-ab7d-c37a706b9847">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
-    
+
 <!-- DETECTOR DE ERROS (SCRIPT) -->
 <script>
  window.onerror = function(message, source, lineno, colno, error) {
@@ -5336,21 +5349,7 @@ function atualizarPreview() {
     </div>
 </div>
 <script>
-<!-- 1. Primeiro carrega a biblioteca do Supabase -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<!-- 2. Depois cria a conexão com o Supabase (no seu script principal) -->
-<script>
-    var supabaseUrl = 'https://uzmmoypdllnoawunmnxg.supabase.co';
-    var supabaseKey = 'sb_publishable_h167SfQxm19PCEKFCcseSw_mgGxI9th';
-    var supabase = window.supabase.createClient(supabaseUrl, supabaseKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
     
-    // (O resto das suas funções: go, chamarIA, etc. ficam aqui)
-</script>
-
-<!-- 3. Por último, carrega o auth.js (que usa o supabase) -->
 <script src="auth.js"></script>
 </body>
 </html>
