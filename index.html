@@ -4969,12 +4969,6 @@ async function conectarDrive() {
         alert("Erro ao conectar Google: " + error.message);
     }
 }
-supabase.auth.onAuthStateChange(async (event, session) => {
-    // 🛑 1. A VACINA: Se a URL tiver erro (ex: identity_already_exists), ignoramos o salvamento para não corromper o banco!
-    if (window.location.href.includes('error=')) {
-        console.log("⚠️ Erro de OAuth detectado. Ignorando salvamento para não misturar tokens.");
-        return;
-    }
 
     if (event === 'SIGNED_IN' && session) {
         const { user } = session;
