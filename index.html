@@ -4867,100 +4867,78 @@ async function conectarNotion() {
     alert("Erro ao conectar com o Notion: " + error.message);
   }
 }
-async function exportarParaNotion(botao) {
-    console.log("🚀 Botão do Notion clicado!");
-
-    // 1. Tenta achar a mensagem da IA
-    const msgElement = botao.closest('.msg.ai');
-    if (!msgElement) {
-        alert("Erro interno: Não foi possível encontrar o texto da mensagem.");
-        return;
+// ==========================================
+// FUNÇÕES DE INTEGRAÇÃO (Notion e Drive)
+// ==========================================
+async function conectarNotion() {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      const { error } = await supabase.auth.linkIdentity({
+        provider: 'notion',
+        options: { redirectTo: window.location.origin + '/?notion=connected' }
+      });
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'notion',
+        options: { redirectTo: window.location.origin + '/?notion=connected' }
+      });
+      if (error) throw error;
     }
+  } catch (error) {
+    console.error("Erro ao conectar Notion:", error.message);
+    alert("Erro ao conectar com o Notion: " + error.message);
+  }
+}
 
-    // 2. Pega o texto e limpa os botões
-    let textoIA = msgElement.innerText;
-    textoIA = textoIA.replace(/📋 Copiar/g, "")
-                     .replace(/📄 Editar e Baixar PDF/g, "")
-                     .replace(/📝 Editar e Baixar Word/g, "")
-                     .replace(/📊 Exportar para Planilha/g, "")
-                     .replace(/📓 Enviar p\/ Notion/g, "")
-                     .replace(/✅ Enviado!/g, "")
-                     .trim();
+async function exportarParaNotion(botao) {
+    const msgElement = botao.closest('.msg.ai');
+    if (!msgElement) return alert("Erro interno.");
 
-    const parentId = prompt("Cole o ID da página do Notion (aqueles 32 caracteres no final da URL):\n\n⚠️ Lembre-se de ir no Notion, clicar em '...' > 'Conexões' e adicionar o app 'macrus' nessa página.");
+    let textoIA = msgElement.innerText.replace(/📋 Copiar/g, "").replace(/📄 Editar e Baixar PDF/g, "").replace(/📝 Editar e Baixar Word/g, "").replace(/📊 Exportar para Planilha/g, "").replace(/📓 Enviar p\/ Notion/g, "").replace(/✅ Enviado!/g, "").trim();
+    const parentId = prompt("Cole o ID da página do Notion:");
     if (!parentId) return;
 
-    const textoOriginal = botao.innerHTML;
     botao.innerHTML = '⏳ Enviando...';
     botao.disabled = true;
 
     try {
-        console.log("🔍 Buscando sessão do usuário...");
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError || !session) {
-            throw new Error("Você precisa estar logado para usar o Notion.");
-        }
-        
-        console.log("📡 Chamando a Edge Function do Notion no Supabase...");
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error("Você precisa estar logado.");
+
         const res = await fetch(`https://uzmmoypdllnoawunmnxg.supabase.co/functions/v1/notion-save-page`, {
             method: 'POST',
-            headers: { 
-                'Authorization': `Bearer ${session.access_token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                title: "Análise Macrus - " + new Date().toLocaleDateString('pt-BR'),
-                content: textoIA,
-                parentId: parentId.trim()
-            })
+            headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: "Análise Macrus", content: textoIA, parentId: parentId.trim() })
         });
         
         const data = await res.json();
-        console.log("📥 Resposta do Supabase:", data);
-        
         if (res.ok && data.url) {
             botao.innerHTML = '✅ Enviado!';
-            alert("✅ Salvo no Notion com sucesso!");
             window.open(data.url, '_blank');
-        } else {
-            throw new Error(data.error || "Erro desconhecido ao salvar.");
-        }
-        
+        } else { throw new Error(data.error); }
     } catch (e) { 
-        console.error("❌ Erro no fluxo do Notion:", e);
-        alert("❌ Erro ao salvar no Notion:\n\n" + e.message);
-        botao.innerHTML = textoOriginal;
+        alert("❌ Erro: " + e.message);
+        botao.innerHTML = '📓 Enviar p/ Notion';
         botao.disabled = false;
     }
 }
+
 async function conectarDrive() {
     try {
         const { data: { session } } = await supabase.auth.getSession();
-        
         const options = {
-            // Adicionado o escopo do Sheets aqui para funcionar!
             scopes: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets',
             queryParams: { access_type: 'offline', prompt: 'consent' },
             redirectTo: window.location.origin + '/#settings-plugins'
         };
 
-        let result;
-        if (session) {
-            // Tenta vincular a conta do Google
-            result = await supabase.auth.linkIdentity({ provider: 'google', options });
-        } else {
-            // Se por algum motivo não tiver sessão, faz o login normal
-            result = await supabase.auth.signInWithOAuth({ provider: 'google', options });
-        }
+        let result = session ? await supabase.auth.linkIdentity({ provider: 'google', options }) : await supabase.auth.signInWithOAuth({ provider: 'google', options });
 
         if (result.error) {
-            // 🛡️ A MÁGICA ACONTECE AQUI: Tratamento do erro de conta já vinculada
-            const msg = result.error.message.toLowerCase();
-            if (msg.includes('already linked') || msg.includes('identity_already_exists')) {
-                alert("✅ Sua conta do Google já está conectada! Você já pode usar o Drive e o Sheets.");
-                // Limpa a URL caso tenha sujado
-                window.history.replaceState({}, document.title, window.location.pathname);
+            if (result.error.message.includes('already linked')) {
+                alert("✅ Sua conta do Google já está conectada!");
                 return;
             }
             throw result.error;
@@ -4970,42 +4948,30 @@ async function conectarDrive() {
     }
 }
 
+// ==========================================
+// MONITOR DE LOGIN E SALVAMENTO DE TOKENS (Final do arquivo)
+// ==========================================
+supabase.auth.onAuthStateChange(async (event, session) => {
+    if (window.location.href.includes('error=')) return;
+
     if (event === 'SIGNED_IN' && session) {
         const { user } = session;
         let updateData = {};
-
         const providers = session.user.app_metadata.providers || [];
         const token = session.provider_token;
 
         if (token) {
-            // 🔮 MAPEAMENTO ESCALÁVEL: Para novas plataformas, basta adicionar aqui.
             const platformMap = {
-                'google': { 
-                    tokenCol: 'google_token', 
-                    refreshCol: 'google_refresh_token', 
-                    prefix: 'ya29.' 
-                },
-                'notion': { 
-                    tokenCol: 'notion_token', 
-                    refreshCol: null, 
-                    prefix: '' // O Notion não usa o prefixo ya29
-                },
-                // 'azure': { tokenCol: 'microsoft_token', refreshCol: 'microsoft_refresh', prefix: '' } // Exemplo futuro
+                'google': { tokenCol: 'google_token', refreshCol: 'google_refresh_token', prefix: 'ya29.' },
+                'notion': { tokenCol: 'notion_token', refreshCol: null, prefix: '' } 
             };
 
-            // 2. Valida qual é o token e garante que não estamos salvando o do Google no Notion
             for (const [providerName, config] of Object.entries(platformMap)) {
                 if (providers.includes(providerName)) {
                     let isTokenFromThisProvider = false;
-                    
-                    // Verifica a "identidade" do token
-                    if (providerName === 'google' && token.startsWith('ya29.')) {
-                        isTokenFromThisProvider = true;
-                    } else if (providerName === 'notion' && !token.startsWith('ya29.')) {
-                        isTokenFromThisProvider = true;
-                    } else if (providerName !== 'google' && providerName !== 'notion') {
-                        isTokenFromThisProvider = true; // Fallback para futuras plataformas
-                    }
+                    if (providerName === 'google' && token.startsWith('ya29.')) isTokenFromThisProvider = true;
+                    else if (providerName === 'notion' && !token.startsWith('ya29.')) isTokenFromThisProvider = true;
+                    else if (providerName !== 'google' && providerName !== 'notion') isTokenFromThisProvider = true; 
 
                     if (isTokenFromThisProvider) {
                         updateData[config.tokenCol] = token;
@@ -5018,18 +4984,9 @@ async function conectarDrive() {
         }
 
         if (Object.keys(updateData).length > 0) {
-            console.log("💾 Salvando tokens corretos:", updateData);
-            
-            const { error } = await supabase
-                .from('profiles')
-                .update(updateData)
-                .eq('id', user.id);
-                
-            if (error) {
-                console.error("❌ Erro ao salvar token no banco:", error);
-            } else {
-                console.log("✅ Tokens salvos com sucesso na tabela profiles!");
-            }
+            const { error } = await supabase.from('profiles').update(updateData).eq('id', user.id);
+            if (error) console.error("❌ Erro ao salvar token:", error);
+            else console.log("✅ Tokens salvos!");
         }
     }
 });
