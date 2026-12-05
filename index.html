@@ -2233,6 +2233,87 @@ Sair da conta
 
 
 <script>
+// ==========================================
+// FUNÇÕES DE INTEGRAÇÃO (Notion e Drive)
+// ==========================================
+async function conectarNotion() {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      const { error } = await supabase.auth.linkIdentity({
+        provider: 'notion',
+        options: { redirectTo: window.location.origin + '/?notion=connected' }
+      });
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'notion',
+        options: { redirectTo: window.location.origin + '/?notion=connected' }
+      });
+      if (error) throw error;
+    }
+  } catch (error) {
+    console.error("Erro ao conectar Notion:", error.message);
+    alert("Erro ao conectar com o Notion: " + error.message);
+  }
+}
+
+async function exportarParaNotion(botao) {
+    const msgElement = botao.closest('.msg.ai');
+    if (!msgElement) return alert("Erro interno.");
+
+    let textoIA = msgElement.innerText.replace(/📋 Copiar/g, "").replace(/📄 Editar e Baixar PDF/g, "").replace(/📝 Editar e Baixar Word/g, "").replace(/📊 Exportar para Planilha/g, "").replace(/📓 Enviar p\/ Notion/g, "").replace(/✅ Enviado!/g, "").trim();
+    const parentId = prompt("Cole o ID da página do Notion:");
+    if (!parentId) return;
+
+    botao.innerHTML = '⏳ Enviando...';
+    botao.disabled = true;
+
+    try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error("Você precisa estar logado.");
+
+        const res = await fetch(`https://uzmmoypdllnoawunmnxg.supabase.co/functions/v1/notion-save-page`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: "Análise Macrus", content: textoIA, parentId: parentId.trim() })
+        });
+        
+        const data = await res.json();
+        if (res.ok && data.url) {
+            botao.innerHTML = '✅ Enviado!';
+            window.open(data.url, '_blank');
+        } else { throw new Error(data.error); }
+    } catch (e) { 
+        alert("❌ Erro: " + e.message);
+        botao.innerHTML = '📓 Enviar p/ Notion';
+        botao.disabled = false;
+    }
+}
+
+async function conectarDrive() {
+    try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const options = {
+            scopes: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets',
+            queryParams: { access_type: 'offline', prompt: 'consent' },
+            redirectTo: window.location.origin + '/#settings-plugins'
+        };
+
+        let result = session ? await supabase.auth.linkIdentity({ provider: 'google', options }) : await supabase.auth.signInWithOAuth({ provider: 'google', options });
+
+        if (result.error) {
+            if (result.error.message.includes('already linked')) {
+                alert("✅ Sua conta do Google já está conectada!");
+                return;
+            }
+            throw result.error;
+        }
+    } catch (error) {
+        alert("Erro ao conectar Google: " + error.message);
+    }
+}
+
 async function salvarPrompt(){
   var userId = localStorage.getItem('contractai_user_id');
   if(!userId) { alert("Você precisa estar logado."); return; }
