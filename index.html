@@ -2091,6 +2091,61 @@ Sair da conta
 
 <script>
 // ==========================================
+// MONITOR DE TELAS (Detector de Conflitos)
+// ==========================================
+function monitorarTelas() {
+    setInterval(() => {
+        // Pega todas as telas
+        const telas = document.querySelectorAll('.screen');
+        const telasAtivas = [];
+        let erro = false;
+        let mensagemErro = "";
+
+        telas.forEach(tela => {
+            // Verifica se a tela está visível (display != none) ou se tem a classe 'active'
+            const estilo = window.getComputedStyle(tela);
+            const estaVisivel = estilo.display !== 'none';
+            const temClasseActive = tela.classList.contains('active');
+
+            // Se está visível mas não tem a classe active (ou vice-versa), é um erro
+            if (estaVisivel && !temClasseActive) {
+                erro = true;
+                mensagemErro += `⚠️ Tela ${tela.id} está visível sem a classe 'active'.\n`;
+            }
+            if (!estaVisivel && temClasseActive) {
+                erro = true;
+                mensagemErro += `⚠️ Tela ${tela.id} tem 'active' mas está com display:none.\n`;
+            }
+
+            if (estaVisivel) telasAtivas.push(tela.id);
+        });
+
+        // Verifica se mais de uma tela está visível ao mesmo tempo
+        if (telasAtivas.length > 1) {
+            erro = true;
+            mensagemErro += `🚨 CONFLITO DE TELAS: ${telasAtivas.length} telas visíveis ao mesmo tempo: ${telasAtivas.join(', ')}\n`;
+        }
+
+        // Verifica se NENHUMA tela está visível (tela branca)
+        if (telasAtivas.length === 0) {
+            erro = true;
+            mensagemErro += `🚨 TELA BRANCA: Nenhuma tela está visível no momento.\n`;
+        }
+
+        // Se encontrou erro, mostra no console e na tela
+        if (erro) {
+            console.error("🔍 ERRO DETECTADO PELO MONITOR:", mensagemErro);
+            
+            // Evita que o alerta apareça várias vezes seguidas
+            if (!window.alertaMonitorAtivo) {
+                window.alertaMonitorAtivo = true;
+                alert(`🚨 ERRO DETECTADO NA INTERFACE:\n\n${mensagemErro}\n\nVerifique o console (F12) para mais detalhes.`);
+                setTimeout(() => { window.alertaMonitorAtivo = false; }, 5000); // Permite outro alerta após 5 segundos
+            }
+        }
+    }, 2000); // Verifica a cada 2 segundos
+}
+// ==========================================
 // FUNÇÕES DE INTEGRAÇÃO (Notion e Drive)
 // ==========================================
 async function conectarNotion() {
