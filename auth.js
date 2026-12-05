@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 // 2. MONITOR DE LOGIN (ÚNICO)
 // ==========================================
 supabase.auth.onAuthStateChange(async (event, session) => {
-  
+  monitorarTelas();
   // 🔐 RECUPERAÇÃO DE SENHA
   if (event === "PASSWORD_RECOVERY") {
     var novaSenha = prompt("Digite a sua NOVA senha (mínimo 6 caracteres):");
