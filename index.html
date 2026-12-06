@@ -2498,14 +2498,18 @@ async function carregarConversa(id){
       idConversaAtual = id;
       
       msgs.forEach(function(msg, index) {
-        conversaAtual.push({ role: msg.role, content: msg.content });
+        // Remove o pensamento interno ao carregar o histórico
+        let conteudoLimpo = msg.content.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '').trim();
+        
+        conversaAtual.push({ role: msg.role, content: conteudoLimpo });
+        
         var div = document.createElement('div');
         if(msg.role === 'user'){
           div.className = 'msg user';
-          div.textContent = msg.content;
+          div.textContent = conteudoLimpo;
         } else {
           div.className = 'msg ai';
-          div.innerHTML = DOMPurify.sanitize(marked.parse(msg.content));
+          div.innerHTML = DOMPurify.sanitize(marked.parse(conteudoLimpo));
         }
         if(area) area.appendChild(div);
       });
@@ -3227,7 +3231,6 @@ async function chamarIA(mensagemUsuario){
 
     controllerResposta = new AbortController();
 
-    // 👇 PEGA O MODELO FORÇADO (DEV MODE) DO MODAL 👇
     var developerModel = window.forcedModel || null;
 
     var resposta = await fetch('/api/chat', {
@@ -3302,7 +3305,10 @@ async function chamarIA(mensagemUsuario){
             throw new Error(matchErroDev[1]);
         }
 
-        contentBox.innerHTML = DOMPurify.sanitize(marked.parse(textoLimpo)) + '<span style="color:#7db4ff;">▍</span>';
+        // 👇 AQUI: Esconde o pensamento interno enquanto a IA digita
+        let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
+
+        contentBox.innerHTML = DOMPurify.sanitize(marked.parse(textoParaRenderizar)) + '<span style="color:#7db4ff;">▍</span>';
         criarParticulas(divTemp); 
         window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 
@@ -3332,8 +3338,11 @@ async function chamarIA(mensagemUsuario){
     textoFinalLimpo = textoFinalLimpo.replace(/<MODEL_USED>.*?<\/MODEL_USED>/, '');
     textoFinalLimpo = textoFinalLimpo.replace(/<ERROR_DEV_MODE>.*?<\/ERROR_DEV_MODE>/s, '');
 
+    // 👇 AQUI: Remove o pensamento interno do texto final salvo e exibido
+    textoFinalLimpo = textoFinalLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '').trim();
+
     var contentBoxFinal = divTemp.querySelector('.msg-ai-content');
-    contentBoxFinal.innerHTML = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
+    contentBoxFinal.innerHTML = DOMPurify.sanitize(marked.parse(textoFinalLimpo));
     setTimeout(adicionarBotoesCopiar, 100);
   
     // 👇 EXIBE OS TOKENS E O MODELO REAL USADO 👇
@@ -3360,12 +3369,11 @@ async function chamarIA(mensagemUsuario){
     removerAnexo();
     
     // ==========================================
-    // CRIAÇÃO DOS BOTÕES DE AÇÃO (COM O OLHO E OS EXTRAS)
+    // CRIAÇÃO DOS BOTÕES DE AÇÃO
     // ==========================================
     var actions = document.createElement('div');
     actions.className = 'msg-actions';
 
-    // 1. Botão Copiar (Sempre visível)
     var btnCopiar = document.createElement('button');
     btnCopiar.className = 'msg-action-btn';
     btnCopiar.innerHTML = '📋 Copiar';
@@ -3378,7 +3386,6 @@ async function chamarIA(mensagemUsuario){
     };
     actions.appendChild(btnCopiar);
 
-    // 2. Botão Olho (Toggle)
     var btnToggle = document.createElement('button');
     btnToggle.className = 'msg-action-btn';
     btnToggle.innerHTML = '👁️ Mais opções';
@@ -3393,7 +3400,6 @@ async function chamarIA(mensagemUsuario){
     };
     actions.appendChild(btnToggle);
 
-    // 3. Botões Extras (Escondidos por padrão via CSS)
     var btnPDF = document.createElement('button');
     btnPDF.className = 'msg-action-btn btn-extra';
     btnPDF.innerHTML = '📄 Editar e Baixar PDF';
@@ -3424,7 +3430,6 @@ async function chamarIA(mensagemUsuario){
     btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(textoFinalLimpo, btnCanva); };
     actions.appendChild(btnCanva);
 
-       // 4. Botão Ver Cláusulas (Apenas no Modo Análise - Também fica nos extras)
     if (modoAtual === 'leitura') {
         var btnClausulas = document.createElement('button');
         btnClausulas.className = 'msg-action-btn btn-extra';
@@ -3432,17 +3437,13 @@ async function chamarIA(mensagemUsuario){
         btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
         btnClausulas.style.borderColor = '#4fd1c5';
         btnClausulas.style.color = '#4fd1c5';
-        
-        // 👇 CORREÇÃO AQUI: Trocamos "nova conversa" pelo texto da IA
         btnClausulas.onclick = function(e) { 
             e.stopPropagation(); 
             mostrarClausulasNoDrawer(textoFinalLimpo); 
         };
-        
         actions.appendChild(btnClausulas);
     }
     
-    // Insere os botões na tela ANTES do tokenInfoDiv (se ele existir)
     var tokenInfoDiv = contentBoxFinal.querySelector('div[style*="border-top"]');
     if (tokenInfoDiv) {
         contentBoxFinal.insertBefore(actions, tokenInfoDiv);
@@ -3458,7 +3459,6 @@ async function chamarIA(mensagemUsuario){
     btnSend.style.background = corOriginal;
     btnSend.onclick = function() { enviarMensagem(); };
 
-    // Se a sessão expirou/é inválida, desloga e manda pra tela de login
     if (err.message && err.message.includes('Sessão expirada')) {
         divTemp.remove();
         await supabase.auth.signOut();
@@ -3474,7 +3474,7 @@ async function chamarIA(mensagemUsuario){
       divTemp.innerHTML = '❌ Erro: ' + err.message;
     }
   }
-  }
+}
 function adicionarBotaoCopiarCodigo() {
     document.querySelectorAll('.msg.ai pre').forEach(bloco => {
         if (bloco.querySelector('.btn-copy-code')) return; // Evita duplicar
