@@ -153,6 +153,28 @@ module.exports = async function handler(req, res) {
 
     messages.push({ role: 'user', content: userContent });
 
+        // ==========================================
+    // 👇 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM 👇
+    // ==========================================
+    const palavrasDeImagem = ['crie uma imagem', 'gere uma imagem', 'desenhe', 'faça uma arte', 'crie um logo', 'gere um logo', 'crie uma foto', 'gere uma foto'];
+    const pedidoDeImagem = palavrasDeImagem.some(palavra => (message || '').toLowerCase().includes(palavra));
+
+    if (pedidoDeImagem && !fileText) { // Só gera imagem se não houver documento anexado
+        try {
+            console.log("🎨 Pedido de imagem detectado. Chamando Google Imagen...");
+            // Passa o texto como prompt para o Google
+            await gerarImagemIA(message, res);
+            return; // Finaliza a requisição aqui, não chama a IA de texto
+        } catch (imgError) {
+            console.error("❌ Falha ao gerar imagem:", imgError);
+            // Se falhar, devolve um erro amigável
+            res.write("❌ Não consegui gerar a imagem agora. Tente novamente mais tarde.");
+            res.end();
+            return;
+        }
+    }
+    // ==========================================
+
     // 9. Chamada da IA e Registro (COM OS PARÂMETROS CORRIGIDOS)
     try {
         const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
