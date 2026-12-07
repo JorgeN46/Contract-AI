@@ -3,7 +3,7 @@
 const { createClient } = require('@supabase/supabase-js');
 const { promptAnalise, promptRefinamento, promptPadrao, promptMemoria } = require('./lib/prompts');
 const { verificarEDebitarCreditos, registrarUsoTokens } = require('./lib/creditos');
-const { decidirModelo, chamarModeloIA } = require('./lib/ai-engine'); 
+const { decidirModelo, chamarModeloIA, gerarImagemIA } = require('./lib/ai-engine');
 const { buscarLeisRelevantes } = require('./lib/legal/mcp-client');
 
 const requestCache = new Map();
