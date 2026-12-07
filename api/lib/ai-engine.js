@@ -178,39 +178,49 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res) {
 // ==========================================
 // 🎨 GERAÇÃO DE IMAGENS (Google Imagen)
 // ==========================================
-async function gerarImagemIA(prompt, res) {
-    const apiKey = process.env.GOOGLE_API_KEY;
-    
-    // Modelo Imagen 3 (o mais recente do Google para imagens)
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`;
+async function gerarImagemIA(prompt, res, modoImagem = 'rapido') {
+    // Se o modo for 'qualidade', tenta o Google Imagen (se tiver acesso)
+    if (modoImagem === 'qualidade') {
+        try {
+            const apiKey = process.env.GOOGLE_API_KEY;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`;
+            
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    instances: [{ prompt: prompt }],
+                    parameters: { sampleCount: 1 }
+                })
+            });
 
-    try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                instances: [{ prompt: prompt }],
-                parameters: { sampleCount: 1 }
-            })
-        });
+            if (!response.ok) throw new Error(await response.text());
 
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(JSON.stringify(errorData));
+            const data = await response.json();
+            const base64Image = data.predictions[0].bytesBase64Encoded;
+            const mimeType = data.predictions[0].mimeType || 'image/png';
+
+            res.write(`<IMAGE_GENERATED>data:${mimeType};base64,${base64Image}</IMAGE_GENERATED>`);
+            res.write(`\n\nAqui está a imagem em alta qualidade! 🎨`);
+            res.end();
+            return { prompt: prompt.length, output: 0 };
+        } catch (error) {
+            console.error("❌ Falha no Google Imagen, usando Pollinations como fallback:", error.message);
+            // Cai para o Pollinations abaixo
         }
+    }
 
-        const data = await response.json();
+    // Modo rápido (ou fallback) - Pollinations AI
+    try {
+        const promptEncoded = encodeURIComponent(prompt);
+        // Força 1K para rascunho rápido
+        const url = `https://image.pollinations.ai/prompt/${promptEncoded}?width=1024&height=1024&nologo=true`;
         
-        // O Google retorna a imagem em Base64
-        const base64Image = data.predictions[0].bytesBase64Encoded;
-        const mimeType = data.predictions[0].mimeType || 'image/png';
-
-        // Envia a tag de controle para o frontend renderizar a imagem
-        res.write(`<IMAGE_GENERATED>data:${mimeType};base64,${base64Image}</IMAGE_GENERATED>`);
-        res.write(`\n\nAqui está a imagem que você pediu! 🎨`);
+        res.write(`<IMAGE_GENERATED>${url}</IMAGE_GENERATED>`);
+        res.write(`\n\nAqui está o rascunho rápido! 🎨 (Gerado por Pollinations AI)`);
         
         res.end();
-        return { prompt: prompt.length, output: 0 }; // Tokens (aproximado)
+        return { prompt: prompt.length, output: 0 };
     } catch (error) {
         console.error("Erro ao gerar imagem:", error);
         throw error;
