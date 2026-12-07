@@ -175,4 +175,46 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res) {
   }
 }
 
-module.exports = { decidirModelo, chamarModeloIA };
+// ==========================================
+// 🎨 GERAÇÃO DE IMAGENS (Google Imagen)
+// ==========================================
+async function gerarImagemIA(prompt, res) {
+    const apiKey = process.env.GOOGLE_API_KEY;
+    
+    // Modelo Imagen 3 (o mais recente do Google para imagens)
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`;
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                instances: [{ prompt: prompt }],
+                parameters: { sampleCount: 1 }
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(JSON.stringify(errorData));
+        }
+
+        const data = await response.json();
+        
+        // O Google retorna a imagem em Base64
+        const base64Image = data.predictions[0].bytesBase64Encoded;
+        const mimeType = data.predictions[0].mimeType || 'image/png';
+
+        // Envia a tag de controle para o frontend renderizar a imagem
+        res.write(`<IMAGE_GENERATED>data:${mimeType};base64,${base64Image}</IMAGE_GENERATED>`);
+        res.write(`\n\nAqui está a imagem que você pediu! 🎨`);
+        
+        res.end();
+        return { prompt: prompt.length, output: 0 }; // Tokens (aproximado)
+    } catch (error) {
+        console.error("Erro ao gerar imagem:", error);
+        throw error;
+    }
+}
+
+module.exports = { decidirModelo, chamarModeloIA, gerarImagemIA };
