@@ -153,28 +153,30 @@ module.exports = async function handler(req, res) {
 
     messages.push({ role: 'user', content: userContent });
 
-        // ==========================================
+    // ==========================================
     // 👇 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM 👇
     // ==========================================
-const palavrasDeImagem = ['crie uma imagem', 'gere uma imagem', 'desenhe', 'faça uma arte', 'crie um logo', 'gere um logo', 'crie uma foto', 'gere uma foto'];
-const pedidoDeImagem = palavrasDeImagem.some(palavra => (message || '').toLowerCase().includes(palavra));
+    const palavrasDeImagem = ['crie uma imagem', 'gere uma imagem', 'desenhe', 'faça uma arte', 'crie um logo', 'gere um logo', 'crie uma foto', 'gere uma foto'];
+    const pedidoDeImagem = palavrasDeImagem.some(palavra => (message || '').toLowerCase().includes(palavra));
 
-if (pedidoDeImagem && !fileText) {
-    try {
-        // Verifica se o usuário pediu qualidade ou se é um rascunho
-        const pedeQualidade = (message || '').toLowerCase().includes('qualidade') || (message || '').toLowerCase().includes('editar');
-        const modoImagem = pedeQualidade ? 'qualidade' : 'rapido';
-        
-        console.log(`🎨 Gerando imagem (modo: ${modoImagem})...`);
-        await gerarImagemIA(message, res, modoImagem);
-        return;
-    } catch (imgError) {
-        console.error("❌ Falha ao gerar imagem:", imgError);
-        res.write("❌ Não consegui gerar a imagem agora. Tente novamente mais tarde.");
-        res.end();
-        return;
+    if (pedidoDeImagem && !fileText) {
+        try {
+            // Verifica se o usuário pediu qualidade ou edição (para usar o modelo mais potente)
+            const pedeQualidade = (message || '').toLowerCase().includes('qualidade') || (message || '').toLowerCase().includes('editar');
+            const modoImagem = pedeQualidade ? 'qualidade' : 'rapido';
+            
+            console.log(`🎨 Pedido de imagem detectado. Modo: ${modoImagem}`);
+            
+            // Passa o texto como prompt para o Google
+            await gerarImagemIA(message, res, modoImagem);
+            return; // Finaliza a requisição aqui
+        } catch (imgError) {
+            console.error("❌ Falha ao gerar imagem:", imgError);
+            res.end();
+            return;
+        }
     }
-}
+    // ==========================================
 
     // 9. Chamada da IA e Registro (COM OS PARÂMETROS CORRIGIDOS)
     try {
