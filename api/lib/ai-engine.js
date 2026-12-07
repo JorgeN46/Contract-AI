@@ -179,50 +179,57 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res) {
 // 🎨 GERAÇÃO DE IMAGENS (Google Imagen)
 // ==========================================
 async function gerarImagemIA(prompt, res, modoImagem = 'rapido') {
-    // Se o modo for 'qualidade', tenta o Google Imagen (se tiver acesso)
-    if (modoImagem === 'qualidade') {
-        try {
-            const apiKey = process.env.GOOGLE_API_KEY;
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`;
+    const apiKey = process.env.GOOGLE_API_KEY;
+    
+    // Define o modelo baseado no modo
+    // 'qualidade' = gemini-nano-banana-2.1 (melhor qualidade, 1K-4K)
+    // 'rapido' = gemini-3.1-flash-lite-image (rápido, 1K)
+    const modelo = modoImagem === 'qualidade' 
+        ? 'gemini-nano-banana-2.1' 
+        : 'gemini-3.1-flash-lite-image';
+
+    // O endpoint para geração de imagem via Gemini é o mesmo de texto: generateContent
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+
+    try {
+        console.log(`🎨 Gerando imagem com o modelo: ${modelo}`);
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [{ text: prompt }]
+                }]
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(JSON.stringify(errorData));
+        }
+
+        const data = await response.json();
+        
+        // A resposta do Gemini para imagem vem no formato inlineData
+        const part = data.candidates?.[0]?.content?.parts?.[0];
+        if (part && part.inlineData) {
+            const base64Image = part.inlineData.data;
+            const mimeType = part.inlineData.mimeType || 'image/png';
             
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    instances: [{ prompt: prompt }],
-                    parameters: { sampleCount: 1 }
-                })
-            });
-
-            if (!response.ok) throw new Error(await response.text());
-
-            const data = await response.json();
-            const base64Image = data.predictions[0].bytesBase64Encoded;
-            const mimeType = data.predictions[0].mimeType || 'image/png';
-
             res.write(`<IMAGE_GENERATED>data:${mimeType};base64,${base64Image}</IMAGE_GENERATED>`);
-            res.write(`\n\nAqui está a imagem em alta qualidade! 🎨`);
+            res.write(`\n\nAqui está a imagem gerada! 🎨`);
             res.end();
             return { prompt: prompt.length, output: 0 };
-        } catch (error) {
-            console.error("❌ Falha no Google Imagen, usando Pollinations como fallback:", error.message);
-            // Cai para o Pollinations abaixo
+        } else {
+            throw new Error("A resposta do Google não contém uma imagem.");
         }
-    }
-
-    // Modo rápido (ou fallback) - Pollinations AI
-    try {
-        const promptEncoded = encodeURIComponent(prompt);
-        // Força 1K para rascunho rápido
-        const url = `https://image.pollinations.ai/prompt/${promptEncoded}?width=1024&height=1024&nologo=true`;
-        
-        res.write(`<IMAGE_GENERATED>${url}</IMAGE_GENERATED>`);
-        res.write(`\n\nAqui está o rascunho rápido! 🎨 (Gerado por Pollinations AI)`);
-        
-        res.end();
-        return { prompt: prompt.length, output: 0 };
     } catch (error) {
-        console.error("Erro ao gerar imagem:", error);
+        console.error(`❌ Erro ao gerar imagem com ${modelo}:`, error.message);
+        
+        // Se o Google falhar (ex: falta de faturamento no Paid Tier), avisa o usuário
+        res.write(`\n\n❌ Não foi possível gerar a imagem agora. Verifique se a sua conta do Google possui faturamento ativo (Paid Tier) para usar os modelos de imagem.`);
+        res.end();
         throw error;
     }
 }
