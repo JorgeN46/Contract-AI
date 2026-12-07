@@ -2498,9 +2498,27 @@ async function carregarConversa(id){
       idConversaAtual = id;
       
       msgs.forEach(function(msg, index) {
-        // Remove o pensamento interno ao carregar o histórico
-        let conteudoLimpo = msg.content.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '').trim();
+        let conteudoLimpo = msg.content;
+        let htmlFinal = '';
         
+        // Transforma o pensamento em bloco sanfonado para o histórico
+        const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
+        const matchPensamento = conteudoLimpo.match(regexPensamento);
+        
+        if (matchPensamento) {
+            let pensamento = matchPensamento[1].trim();
+            let htmlPensamento = `
+                <details style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+                    <summary style="color: #7db4ff; font-size: 13px; font-weight: 600; cursor: pointer;">🧠 Raciocínio do Consultor</summary>
+                    <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); font-family: monospace; white-space: pre-wrap;">${pensamento}</div>
+                </details>
+            `;
+            conteudoLimpo = conteudoLimpo.replace(regexPensamento, '').trim();
+            htmlFinal = htmlPensamento + DOMPurify.sanitize(marked.parse(conteudoLimpo));
+        } else {
+            htmlFinal = DOMPurify.sanitize(marked.parse(conteudoLimpo));
+        }
+
         conversaAtual.push({ role: msg.role, content: conteudoLimpo });
         
         var div = document.createElement('div');
@@ -2509,8 +2527,22 @@ async function carregarConversa(id){
           div.textContent = conteudoLimpo;
         } else {
           div.className = 'msg ai';
-          div.innerHTML = DOMPurify.sanitize(marked.parse(conteudoLimpo));
+          div.id = 'msg-hist-' + index;
+          div.innerHTML = htmlFinal;
+          
+          // Adiciona botões se for mensagem da IA
+          var actionsHist = document.createElement('div');
+          actionsHist.className = 'msg-actions';
+          
+          var btnPDFHist = document.createElement('button');
+          btnPDFHist.className = 'msg-action-btn';
+          btnPDFHist.innerHTML = '📄 Baixar PDF';
+          btnPDFHist.onclick = function(e) { e.stopPropagation(); abrirEditor(div.id, 'pdf'); };
+          actionsHist.appendChild(btnPDFHist);
+          
+          div.appendChild(actionsHist);
         }
+        
         if(area) area.appendChild(div);
       });
       
@@ -3285,27 +3317,23 @@ async function chamarIA(mensagemUsuario){
         var contentBox = divTemp.querySelector('.msg-ai-content');
         let textoLimpo = textoAcumulado;
         
-        // 1. Limpa os tokens do texto
         const matchTokens = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
         if (matchTokens) {
             try { dadosTokens = JSON.parse(matchTokens[1]); } catch(e){}
             textoLimpo = textoLimpo.replace(matchTokens[0], '');
         }
 
-        // 2. Extrai o nome do modelo usado
         const matchModelo = textoLimpo.match(/<MODEL_USED>(.*?)<\/MODEL_USED>/);
         if (matchModelo) {
             modeloUsadoReal = matchModelo[1];
             textoLimpo = textoLimpo.replace(matchModelo[0], '');
         }
 
-        // 3. Verifica erro no Dev Mode
         const matchErroDev = textoLimpo.match(/<ERROR_DEV_MODE>(.*?)<\/ERROR_DEV_MODE>/s);
         if (matchErroDev) {
             throw new Error(matchErroDev[1]);
         }
 
-        // 👇 AQUI: Esconde o pensamento interno enquanto a IA digita
         let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
 
         contentBox.innerHTML = DOMPurify.sanitize(marked.parse(textoParaRenderizar)) + '<span style="color:#7db4ff;">▍</span>';
@@ -3329,7 +3357,6 @@ async function chamarIA(mensagemUsuario){
 
     let textoFinalLimpo = textoAcumulado;
     
-    // Limpa as tags de controle do texto final
     const matchTokensFinal = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
     if (matchTokensFinal) {
         try { dadosTokens = JSON.parse(matchTokensFinal[1]); } catch(e){}
@@ -3338,14 +3365,38 @@ async function chamarIA(mensagemUsuario){
     textoFinalLimpo = textoFinalLimpo.replace(/<MODEL_USED>.*?<\/MODEL_USED>/, '');
     textoFinalLimpo = textoFinalLimpo.replace(/<ERROR_DEV_MODE>.*?<\/ERROR_DEV_MODE>/s, '');
 
-    // 👇 AQUI: Remove o pensamento interno do texto final salvo e exibido
-    textoFinalLimpo = textoFinalLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '').trim();
+    // ==========================================
+    // 👇 TRANSFORMA O PENSAMENTO EM UM BLOCO SANFONADO (ACORDEÃO) 👇
+    // ==========================================
+    let htmlFinal = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
+    const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
+    const matchPensamento = textoFinalLimpo.match(regexPensamento);
+
+    if (matchPensamento) {
+        let pensamentoLimpo = matchPensamento[1].trim();
+        
+        // Transforma o pensamento em um bloco HTML bonito
+        let htmlPensamento = `
+            <details style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px; cursor: pointer;">
+                <summary style="color: #7db4ff; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                    🧠 Raciocínio do Consultor (Clique para ver as leis consultadas)
+                </summary>
+                <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; font-family: monospace; white-space: pre-wrap;">
+                    ${pensamentoLimpo}
+                </div>
+            </details>
+        `;
+        
+        // Remove o bloco antigo do texto e insere o novo HTML
+        textoFinalLimpo = textoFinalLimpo.replace(regexPensamento, '').trim();
+        htmlFinal = htmlPensamento + DOMPurify.sanitize(marked.parse(textoFinalLimpo));
+    }
+    // ==========================================
 
     var contentBoxFinal = divTemp.querySelector('.msg-ai-content');
-    contentBoxFinal.innerHTML = DOMPurify.sanitize(marked.parse(textoFinalLimpo));
+    contentBoxFinal.innerHTML = htmlFinal;
     setTimeout(adicionarBotoesCopiar, 100);
   
-    // 👇 EXIBE OS TOKENS E O MODELO REAL USADO 👇
     if (dadosTokens) {
         var tokenInfoDiv = document.createElement('div');
         tokenInfoDiv.style.cssText = 'margin-top: 12px; font-size: 11px; color: rgba(255,255,255,0.4); display: flex; gap: 12px; align-items: center; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); flex-wrap: wrap;';
@@ -3364,7 +3415,7 @@ async function chamarIA(mensagemUsuario){
       });
     }
 
-    conversaAtual.push({ role: 'ai', content: textoFinalLimpo });
+    conversaAtual.push({ role: 'ai', content: textoAcumulado }); // Salva o texto bruto com o pensamento
     textoArquivoExtraido = ""; 
     removerAnexo();
     
