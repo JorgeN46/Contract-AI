@@ -121,6 +121,22 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       }
     }
   } 
+// Função para verificar se é admin
+async function verificarAdmin(userId) {
+    try {
+        const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single();
+        const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
+
+        const btnSelector = document.getElementById('btn-model-selector');
+        if (btnSelector) btnSelector.style.display = isAdmin ? 'grid' : 'none';
+
+        const btnAdminPanel = document.getElementById('btnAdminPanel');
+        if (btnAdminPanel) btnAdminPanel.style.display = isAdmin ? 'flex' : 'none';
+
+    } catch (err) {
+        console.error("Erro ao verificar permissão de admin:", err);
+    }
+}
   
   // ==========================================
   // 🔴 LOGOUT
