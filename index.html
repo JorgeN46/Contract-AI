@@ -2501,7 +2501,7 @@ async function carregarConversa(id){
         let conteudoLimpo = msg.content;
         let htmlFinal = '';
         
-        // Transforma o pensamento em bloco sanfonado para o histórico
+        // Transforma o pensamento em bloco sanfonado
         const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
         const matchPensamento = conteudoLimpo.match(regexPensamento);
         
@@ -2519,18 +2519,24 @@ async function carregarConversa(id){
             htmlFinal = DOMPurify.sanitize(marked.parse(conteudoLimpo));
         }
 
+        // Verifica se a mensagem é uma imagem Base64
+        const isImage = conteudoLimpo.startsWith('data:image/');
+
         conversaAtual.push({ role: msg.role, content: conteudoLimpo });
         
         var div = document.createElement('div');
         if(msg.role === 'user'){
           div.className = 'msg user';
-          div.textContent = conteudoLimpo;
+          if (isImage) {
+              div.innerHTML = `<img src="${conteudoLimpo}" style="max-width: 100%; border-radius: 8px;" alt="Imagem anexada">`;
+          } else {
+              div.textContent = conteudoLimpo;
+          }
         } else {
           div.className = 'msg ai';
           div.id = 'msg-hist-' + index;
           div.innerHTML = htmlFinal;
           
-          // Adiciona botões se for mensagem da IA
           var actionsHist = document.createElement('div');
           actionsHist.className = 'msg-actions';
           
@@ -3302,7 +3308,7 @@ async function chamarIA(mensagemUsuario){
     var textoAcumulado = "";
     let dadosTokens = null;
     let modeloUsadoReal = "Automático";
-    let urlImagemGerada = null; // Para guardar a imagem se a IA gerar
+    let urlImagemGerada = null;
 
     const reader = resposta.body.getReader();
     const decoder = new TextDecoder();
@@ -3318,34 +3324,34 @@ async function chamarIA(mensagemUsuario){
         var contentBox = divTemp.querySelector('.msg-ai-content');
         let textoLimpo = textoAcumulado;
         
-        // 1. Limpa os tokens do texto
+        // Limpa os tokens do texto
         const matchTokens = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
         if (matchTokens) {
             try { dadosTokens = JSON.parse(matchTokens[1]); } catch(e){}
             textoLimpo = textoLimpo.replace(matchTokens[0], '');
         }
 
-        // 2. Extrai o nome do modelo usado
+        // Extrai o nome do modelo usado
         const matchModelo = textoLimpo.match(/<MODEL_USED>(.*?)<\/MODEL_USED>/);
         if (matchModelo) {
             modeloUsadoReal = matchModelo[1];
             textoLimpo = textoLimpo.replace(matchModelo[0], '');
         }
 
-        // 3. Verifica erro no Dev Mode
+        // Verifica erro no Dev Mode
         const matchErroDev = textoLimpo.match(/<ERROR_DEV_MODE>(.*?)<\/ERROR_DEV_MODE>/s);
         if (matchErroDev) {
             throw new Error(matchErroDev[1]);
         }
 
-        // 4. 👇 VERIFICA SE A IA GEROU UMA IMAGEM 👇
+        // Verifica se a IA gerou uma imagem
         const matchImagem = textoLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
         if (matchImagem) {
             urlImagemGerada = matchImagem[1];
             textoLimpo = textoLimpo.replace(matchImagem[0], '');
         }
 
-        // 5. Esconde o pensamento interno enquanto a IA digita
+        // Esconde o pensamento interno enquanto a IA digita
         let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
 
         contentBox.innerHTML = DOMPurify.sanitize(marked.parse(textoParaRenderizar)) + '<span style="color:#7db4ff;">▍</span>';
@@ -3378,7 +3384,6 @@ async function chamarIA(mensagemUsuario){
     textoFinalLimpo = textoFinalLimpo.replace(/<MODEL_USED>.*?<\/MODEL_USED>/, '');
     textoFinalLimpo = textoFinalLimpo.replace(/<ERROR_DEV_MODE>.*?<\/ERROR_DEV_MODE>/s, '');
     
-    // Limpa a tag de imagem final
     const matchImagemFinal = textoFinalLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
     if (matchImagemFinal) {
         urlImagemGerada = matchImagemFinal[1];
@@ -3386,42 +3391,35 @@ async function chamarIA(mensagemUsuario){
     }
 
     // ==========================================
-    // 👇 TRANSFORMA O PENSAMENTO EM UM BLOCO SANFONADO (ACORDEÃO) 👇
+    // 👇 TRANSFORMA O PENSAMENTO EM UM BLOCO SANFONADO 👇
     // ==========================================
-    let htmlFinal = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
+    let htmlFinal = '';
     const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
     const matchPensamento = textoFinalLimpo.match(regexPensamento);
 
     if (matchPensamento) {
         let pensamentoLimpo = matchPensamento[1].trim();
-        
         let htmlPensamento = `
             <details style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px; cursor: pointer;">
-                <summary style="color: #7db4ff; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
-                    🧠 Raciocínio do Consultor (Clique para ver as leis consultadas)
-                </summary>
-                <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; font-family: monospace; white-space: pre-wrap;">
-                    ${pensamentoLimpo}
-                </div>
+                <summary style="color: #7db4ff; font-size: 13px; font-weight: 600;">🧠 Raciocínio do Consultor (Clique para ver as leis consultadas)</summary>
+                <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; font-family: monospace; white-space: pre-wrap;">${pensamentoLimpo}</div>
             </details>
         `;
-        
-        textoFinalLimpo = textoFinalLimpo.replace(regexPensamento, '').trim();
-        htmlFinal = htmlPensamento + DOMPurify.sanitize(marked.parse(textoFinalLimpo));
+        let textoRespostaFinal = textoFinalLimpo.replace(regexPensamento, '').trim();
+        htmlFinal = htmlPensamento + DOMPurify.sanitize(marked.parse(textoRespostaFinal));
+    } else {
+        htmlFinal = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
     }
-    // ==========================================
 
     var contentBoxFinal = divTemp.querySelector('.msg-ai-content');
     
-    // Se tiver imagem, ela aparece no topo
+    // Se tiver imagem gerada, ela aparece no topo
     if (urlImagemGerada) {
         let htmlImagem = `
             <div style="margin: 16px 0; text-align: center;">
-                <img src="${urlImagemGerada}" style="max-width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5);" alt="Imagem gerada">
+                <img src="${urlImagemGerada}" style="max-width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);" alt="Imagem gerada">
                 <br>
-                <a href="${urlImagemGerada}" download="macrus-imagem.png" class="btn btn-primary" style="margin-top: 12px; display: inline-block; padding: 10px 20px; font-size: 13px; text-decoration: none;">
-                    📥 Baixar Imagem
-                </a>
+                <a href="${urlImagemGerada}" download="macrus-imagem.png" class="btn btn-primary" style="margin-top: 12px; display: inline-block; padding: 10px 20px; font-size: 13px;">📥 Baixar Imagem</a>
             </div>
         `;
         contentBoxFinal.innerHTML = htmlImagem + htmlFinal;
@@ -5393,6 +5391,18 @@ function adicionarBotoesCopiar() {
         bloco.appendChild(botao);
     });
 }
+let pensamentoAtual = "";
+
+function abrirPensamento(texto) {
+    document.getElementById('thinkingContent').innerText = texto;
+    document.getElementById('thinkingModalOverlay').classList.add('open');
+    document.getElementById('thinkingModal').classList.add('open');
+}
+
+function fecharPensamento() {
+    document.getElementById('thinkingModalOverlay').classList.remove('open');
+    document.getElementById('thinkingModal').classList.remove('open');
+}
 </script>
 <!-- Menu de Contexto do Histórico -->
 <div id="chatContextMenu" class="context-menu">
@@ -5508,6 +5518,15 @@ function adicionarBotoesCopiar() {
             <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">Llama 3.3 70B <span style="color:#10b981; font-size:10px; background:rgba(16,185,129,0.1); padding:2px 6px;">Grátis</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Modelo gratuito. Bom para testes.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
         </div>
     </div>
+</div>
+<!-- Modal de Pensamento da IA -->
+<div id="thinkingModalOverlay" class="modal-overlay" onclick="fecharPensamento()"></div>
+<div id="thinkingModal" class="modal-box" style="max-width: 600px; max-height: 80vh; display: flex; flex-direction: column;">
+    <div class="modal-header">
+        <h3>🧠 Raciocínio da IA</h3>
+        <button class="modal-close" onclick="fecharPensamento()">×</button>
+    </div>
+    <div class="modal-content" id="thinkingContent" style="font-family: monospace; font-size: 13px; white-space: pre-wrap; color: rgba(255,255,255,0.8);"></div>
 </div>
 <script src="auth.js"></script>
 </body>
