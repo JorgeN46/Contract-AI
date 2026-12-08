@@ -2026,13 +2026,14 @@ Sair da conta
     </div>
   </div>
 
-  <!-- 5. Ferramenta de Teste Beta (Conceder Acesso VIP) -->
+ <!-- 5. Ferramenta de Teste Beta (Conceder Acesso VIP) -->
 <div class="card" style="margin-bottom: 24px; border-color: rgba(79,209,197,0.3); background: rgba(79,209,197,0.02);">
   <h3 style="font-size:16px; margin-bottom:12px; color:#4fd1c5;">🎁 Conceder Acesso Beta (VIP)</h3>
-  <p class="muted" style="font-size:12px; margin-bottom:16px;">Dê créditos ou um plano gratuito para testadores específicos. Use o e-mail exato que a pessoa usou para se cadastrar.</p>
+  <p class="muted" style="font-size:12px; margin-bottom:16px;">Dê créditos ou um plano gratuito para testadores específicos. Cole o ID do usuário (UUID) que aparece na tabela de perfis do Supabase.</p>
   
   <div style="display:flex; flex-direction:column; gap:10px;">
-    <input type="email" id="adminEmailPresente" placeholder="E-mail do usuário (ex: agencia@email.com)" style="width:100%; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:#fff; padding:12px; border-radius:8px; font-family:inherit;">
+    <!-- Mudou de type="email" para type="text" e o placeholder para ID -->
+    <input type="text" id="adminEmailPresente" placeholder="ID do usuário (ex: a55f3eba-ae09-4ce4-...)" style="width:100%; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:#fff; padding:12px; border-radius:8px; font-family:inherit;">
     
     <div style="display:flex; gap:10px;">
       <select id="adminPlanoPresente" style="flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:#fff; padding:12px; border-radius:8px; font-family:inherit;">
@@ -2519,7 +2520,7 @@ async function carregarConversa(id){
             htmlFinal = DOMPurify.sanitize(marked.parse(conteudoLimpo));
         }
 
-        // Verifica se a mensagem é uma imagem Base64
+        // 👇 VERIFICA SE É IMAGEM BASE64 👇
         const isImage = conteudoLimpo.startsWith('data:image/');
 
         conversaAtual.push({ role: msg.role, content: conteudoLimpo });
@@ -2528,6 +2529,7 @@ async function carregarConversa(id){
         if(msg.role === 'user'){
           div.className = 'msg user';
           if (isImage) {
+              // Renderiza a imagem no histórico
               div.innerHTML = `<img src="${conteudoLimpo}" style="max-width: 100%; border-radius: 8px;" alt="Imagem anexada">`;
           } else {
               div.textContent = conteudoLimpo;
@@ -3213,33 +3215,50 @@ function adicionarMensagemUsuario(texto){
   var div = document.createElement('div');
   div.className = 'msg user';
   
-  // Adiciona o texto
-  var textNode = document.createElement('div');
-  textNode.textContent = texto;
-  div.appendChild(textNode);
-  
-  // Se tiver imagens anexadas, cria a galeria de miniaturas
-  if (imagensAnexadas.length > 0) {
+  // 👇 VERIFICA SE O CONTEÚDO É UMA IMAGEM BASE64 👇
+  if (typeof texto === 'string' && texto.startsWith('data:image/')) {
+      // Se for imagem, renderiza a tag <img>
+      var img = document.createElement('img');
+      img.src = texto;
+      img.style.cssText = 'max-width: 100%; border-radius: 8px; cursor: pointer;';
+      img.onclick = function() {
+          document.getElementById('imgZoomTarget').src = texto;
+          document.getElementById('imgZoomOverlay').classList.add('open');
+      };
+      div.appendChild(img);
+      
+      // Salva a imagem Base64 no histórico
+      conversaAtual.push({ role: 'user', content: texto }); 
+  } else {
+      // Se for texto normal, renderiza o texto
+      var textNode = document.createElement('div');
+      textNode.textContent = texto;
+      div.appendChild(textNode);
+      
+      // Salva o texto no histórico
+      conversaAtual.push({ role: 'user', content: texto }); 
+  }
+
+  // Se tiver imagens anexadas (galeria de miniaturas), cria a galeria
+  if (typeof imagensAnexadas !== 'undefined' && imagensAnexadas.length > 0) {
       var gallery = document.createElement('div');
       gallery.className = 'chat-thumb-container';
       
       imagensAnexadas.forEach(function(base64Img) {
-          var img = document.createElement('img');
-          img.src = base64Img;
-          img.className = 'chat-thumb';
-          img.onclick = function() {
+          var imgThumb = document.createElement('img');
+          imgThumb.src = base64Img;
+          imgThumb.className = 'chat-thumb';
+          imgThumb.onclick = function() {
               document.getElementById('imgZoomTarget').src = base64Img;
               document.getElementById('imgZoomOverlay').classList.add('open');
           };
-          gallery.appendChild(img);
+          gallery.appendChild(imgThumb);
       });
       div.appendChild(gallery);
   }
 
   area.appendChild(div);
   div.scrollIntoView({behavior:'smooth', block:'end'});
-  
-  conversaAtual.push({ role: 'user', content: texto }); 
 }
 async function chamarIA(mensagemUsuario){
   var area = document.getElementById('chatMessages');
@@ -3617,8 +3636,11 @@ function enviarMensagem(){
   var texto = inp.value.trim();
 
   if (isImageAttached) {
-      var msgUsuario = texto ? "📎 Imagem enviada\n" + texto : "📎 Imagem enviada";
-      adicionarMensagemUsuario(msgUsuario);
+      // Pega a última imagem do array
+      var base64Image = imagensAnexadas[imagensAnexadas.length - 1];
+      
+      // Adiciona a imagem ao chat (a função agora lida com Base64)
+      adicionarMensagemUsuario(base64Image);
       
       var area = document.getElementById('chatMessages');
       if(area) area.classList.add('active');
@@ -3627,12 +3649,17 @@ function enviarMensagem(){
 
       var prompt = texto ? texto : "Analise esta imagem e resolva o que for pedido.";
       
+      // Limpa as imagens anexadas após o envio para não duplicar
+      imagensAnexadas = [];
+      isImageAttached = false;
+      removerAnexo(); // Limpa a caixinha de anexo visual
+      
       chamarIA(prompt);
   } 
   else if (arquivoAnexado) {
       var nome = arquivoAnexado;
       
-      // NOVO: Verifica se o arquivo veio do Drive para mudar o ícone
+      // Verifica se o arquivo veio do Drive para mudar o ícone
       var icone = isDriveFile ? "📁 [Google Drive] " : "📎 ";
       var msgUsuario = texto ? icone + nome + "\n" + texto : icone + nome;
       
@@ -3654,6 +3681,7 @@ function enviarMensagem(){
       
       // Reseta a flag do drive após enviar
       isDriveFile = false; 
+      removerAnexo(); // Limpa a caixinha de anexo visual
   } 
   else if(texto) {
       adicionarMensagemUsuario(texto);
@@ -4452,14 +4480,14 @@ async function gerarGraficoHistorico() {
   }
 }
 async function concederAcessoVIP() {
-  var email = document.getElementById('adminEmailPresente').value.trim();
+  var userId = document.getElementById('adminEmailPresente').value.trim(); // Agora é o ID
   var plano = document.getElementById('adminPlanoPresente').value;
   var creditos = parseInt(document.getElementById('adminCreditosPresente').value) || 0;
   var fb = document.getElementById('adminFeedbackVip');
 
-  if (!email) {
+  if (!userId) {
     fb.style.color = '#fca5a5';
-    fb.textContent = 'Por favor, digite um e-mail.';
+    fb.textContent = 'Por favor, digite o ID do usuário.';
     return;
   }
 
@@ -4467,43 +4495,33 @@ async function concederAcessoVIP() {
   fb.textContent = 'Buscando usuário e atualizando...';
 
   try {
-    // 1. Encontra o ID do usuário através do e-mail
-    // (Como estamos no frontend, o Supabase não permite listar auth.users por e-mail diretamente por segurança)
-    // Então nós buscamos na tabela 'profiles', onde o e-mail está salvo.
+    // 1. Verifica se o usuário existe pelo ID
     let { data: usuario, error: buscaError } = await supabase
       .from('profiles')
       .select('id, plan')
-      .eq('email', email)
+      .eq('id', userId)
       .maybeSingle();
 
     if (buscaError || !usuario) {
       fb.style.color = '#fca5a5';
-      fb.textContent = 'Usuário não encontrado. Verifique se o e-mail está correto e se a pessoa já criou a conta.';
+      fb.textContent = 'Usuário não encontrado. Verifique se o ID está correto.';
       return;
     }
 
     // 2. Atualiza o plano e os créditos
-    let updateData = {
-      credits: creditos
-    };
-
-    if (plano !== 'free') {
-      updateData.plan = plano;
-    }
+    let updateData = { credits: creditos };
+    if (plano !== 'free') updateData.plan = plano;
 
     let { error: updateError } = await supabase
       .from('profiles')
       .update(updateData)
-      .eq('id', usuario.id);
+      .eq('id', userId);
 
-    if (updateError) {
-      throw updateError;
-    }
+    if (updateError) throw updateError;
 
     fb.style.color = '#4fd1c5';
-    fb.textContent = `✅ Sucesso! O usuário ${email} agora tem o plano "${plano}" e ${creditos} créditos.`;
+    fb.textContent = `✅ Sucesso! O usuário ${userId} agora tem o plano "${plano}" e ${creditos} créditos.`;
     
-    // Limpa o campo de e-mail após o sucesso
     document.getElementById('adminEmailPresente').value = '';
 
   } catch (error) {
@@ -5177,44 +5195,94 @@ async function verificarAcessoDevMode(userId) {
 // Variável global para armazenar o modelo escolhido
 window.forcedModel = "";
 
-function abrirModalModelos() {
+// ==========================================
+// CONFIGURAÇÃO DOS MODELOS DISPONÍVEIS
+// ==========================================
+const ALL_MODELS = {
+    // Modelos disponíveis para o plano Free
+    free: [
+        { id: '', name: '🤖 Automático (Recomendado)', desc: 'O Router escolhe o melhor modelo para o seu custo.', tag: 'Econômico', tagColor: '#10b981' },
+        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', desc: 'Rápido e econômico. Ideal para conversas.', tag: 'Custo Baixo', tagColor: '#4fd1c5' },
+        { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B', desc: 'Modelo gratuito. Bom para testes.', tag: 'Grátis', tagColor: '#10b981' }
+    ],
+    // Modelos disponíveis para o plano Essencial
+    essencial: [
+        { id: '', name: '🤖 Automático (Recomendado)', desc: 'O Router escolhe o melhor modelo para o seu custo.', tag: 'Econômico', tagColor: '#10b981' },
+        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', desc: 'Rápido e econômico. Ideal para conversas.', tag: 'Custo Baixo', tagColor: '#4fd1c5' },
+        { id: 'deepseek/deepseek-chat', name: 'DeepSeek Chat', desc: 'Melhor custo-benefício para textos longos.', tag: 'Custo Baixo', tagColor: '#4fd1c5' },
+        { id: 'z-ai/glm-5.3-flashx-legal', name: 'GLM 5.3 Legal', desc: 'Especialista em análises jurídicas e contratos.', tag: 'Custo Médio', tagColor: '#f59e0b' }
+    ],
+    // Modelos disponíveis para o plano Profissional
+    profissional: [
+        { id: '', name: '🤖 Automático (Recomendado)', desc: 'O Router escolhe o melhor modelo para o seu custo.', tag: 'Econômico', tagColor: '#10b981' },
+        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', desc: 'Rápido e econômico. Ideal para conversas.', tag: 'Custo Baixo', tagColor: '#4fd1c5' },
+        { id: 'deepseek/deepseek-chat', name: 'DeepSeek Chat', desc: 'Melhor custo-benefício para textos longos.', tag: 'Custo Baixo', tagColor: '#4fd1c5' },
+        { id: 'z-ai/glm-5.3-flashx-legal', name: 'GLM 5.3 Legal', desc: 'Especialista em análises jurídicas e contratos.', tag: 'Custo Médio', tagColor: '#f59e0b' },
+        { id: 'anthropic/claude-opus-5-5', name: 'Claude Opus 5.5', desc: 'Raciocínio complexo e análise aprofundada.', tag: 'Premium', tagColor: '#fca5a5' }
+    ]
+};
+
+// ==========================================
+// ABRIR O MODAL E CONSTRUIR A LISTA
+// ==========================================
+async function abrirModalModelos() {
     document.getElementById('modelSelectorOverlay').classList.add('open');
     document.getElementById('modelSelectorModal').classList.add('open');
+    
+    const container = document.getElementById('model-list-container');
+    container.innerHTML = '<div style="text-align:center; color:#fff;">Carregando modelos...</div>';
+
+    try {
+        // 1. Pega o plano do usuário logado
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        
+        const { data: profile } = await supabase.from('profiles').select('plan').eq('id', session.user.id).single();
+        const planoUsuario = profile?.plan || 'free';
+
+        // 2. Pega a lista de modelos do plano (se não achar, usa o free)
+        const modelosPermitidos = ALL_MODELS[planoUsuario] || ALL_MODELS.free;
+
+        // 3. Limpa o container e cria os cartões
+        container.innerHTML = '';
+        
+        modelosPermitidos.forEach(modelo => {
+            const isAuto = modelo.id === '';
+            const isSelected = window.forcedModel === modelo.id;
+
+            const card = document.createElement('div');
+            card.className = `model-card ${isSelected ? 'active' : ''}`;
+            if (isAuto) card.id = 'model-card-auto';
+            
+            card.onclick = function() { selecionarModelo(modelo.id); };
+
+            card.innerHTML = `
+                <div style="flex:1;">
+                    <div style="font-weight: 600; font-size: 14px; color: #fff;">
+                        ${modelo.name} 
+                        <span style="color:${modelo.tagColor}; font-size:10px; background:rgba(255,255,255,0.05); padding:2px 6px; border-radius:4px; margin-left:6px;">${modelo.tag}</span>
+                    </div>
+                    <div style="font-size: 12px; color: rgba(255,255,255,.5); margin-top: 2px;">${modelo.desc}</div>
+                </div>
+                <div class="model-check" style="display: ${isSelected ? 'block' : 'none'}; color: #4f8dff; font-weight: bold;">✓</div>
+            `;
+            
+            container.appendChild(card);
+        });
+
+    } catch (e) {
+        console.error("Erro ao carregar modelos:", e);
+        container.innerHTML = '<div style="color:#fca5a5; text-align:center;">Erro ao carregar modelos.</div>';
+    }
 }
 
-function fecharModalModelos() {
-    document.getElementById('modelSelectorOverlay').classList.remove('open');
-    document.getElementById('modelSelectorModal').classList.remove('open');
-}
-
+// ==========================================
+// SELECIONAR UM MODELO
+// ==========================================
 function selecionarModelo(modeloId) {
     window.forcedModel = modeloId;
 
-    // Remove 'active' de todos os cartões
-    document.querySelectorAll('.model-card').forEach(card => {
-        card.classList.remove('active');
-        const check = card.querySelector('.model-check');
-        if (check) check.style.display = 'none';
-    });
-
-    // Adiciona 'active' no cartão clicado
-    const idMap = {
-        '': 'model-card-auto',
-        'gemini-3.8-flash': 'model-card-gemini-flash',
-        'gemini-3.8-pro': 'model-card-gemini-pro',
-        'openai/gpt-4o-mini': 'model-card-gpt4o',
-        'anthropic/claude-3.5-haiku': 'model-card-claude',
-        'deepseek/deepseek-chat': 'model-card-deepseek',
-        'meta-llama/llama-3.3-70b-instruct:free': 'model-card-llama'
-    };
-    
-    const selectedCard = document.getElementById(idMap[modeloId]);
-    if (selectedCard) {
-        selectedCard.classList.add('active');
-        selectedCard.querySelector('.model-check').style.display = 'block';
-    }
-
-    // Atualiza o botão na barra de chat (Muda de cor se não for automático)
+    // Atualiza a cor do botão na barra de chat
     const btn = document.getElementById('btn-model-selector');
     if (modeloId === '') {
         btn.style.color = '#f59e0b'; // Laranja (Auto)
@@ -5224,113 +5292,17 @@ function selecionarModelo(modeloId) {
         btn.style.borderColor = 'rgba(79,141,255,0.5)';
     }
 
+    // Fecha o modal (a lista será reconstruída na próxima vez que abrir)
     fecharModalModelos();
 }
 
-function abrirModalModelos() {
-    document.getElementById('modelSelectorOverlay').classList.add('open');
-    document.getElementById('modelSelectorModal').classList.add('open');
-}
 function fecharModalModelos() {
     document.getElementById('modelSelectorOverlay').classList.remove('open');
     document.getElementById('modelSelectorModal').classList.remove('open');
 }
-function selecionarModelo(modeloId) {
-    window.forcedModel = modeloId;
-    document.querySelectorAll('.model-card').forEach(card => {
-        card.classList.remove('active');
-        const check = card.querySelector('.model-check');
-        if (check) check.style.display = 'none';
-    });
-    const idMap = { '': 'model-card-auto', 'gemini-3.8-flash': 'model-card-gemini-flash', 'gemini-3.8-pro': 'model-card-gemini-pro', 'openai/gpt-4o-mini': 'model-card-gpt4o', 'anthropic/claude-3.5-sonnet': 'model-card-claude', 'deepseek/deepseek-chat': 'model-card-deepseek', 'meta-llama/llama-3.3-70b-instruct:free': 'model-card-llama' };
-    const selectedCard = document.getElementById(idMap[modeloId]);
-    if (selectedCard) {
-        selectedCard.classList.add('active');
-        selectedCard.querySelector('.model-check').style.display = 'block';
-    }
-    const btn = document.getElementById('btn-model-selector');
-    if (modeloId === '') { btn.style.color = '#f59e0b'; btn.style.borderColor = 'rgba(245,158,11,0.3)'; }
-    else { btn.style.color = '#4f8dff'; btn.style.borderColor = 'rgba(79,141,255,0.5)'; }
-    fecharModalModelos();
-  }
-async function verificarAdmin(userId) {
-    try {
-        const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('role, is_admin')
-            .eq('id', userId)
-            .single();
-        
-        if (error) throw error;
-
-        const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
-
-        const btnSelector = document.getElementById('btn-model-selector');
-        if (btnSelector) btnSelector.style.display = isAdmin ? 'grid' : 'none';
-
-        const btnAdminPanel = document.getElementById('btnAdminPanel');
-        if (btnAdminPanel) {
-            if (isAdmin) {
-                btnAdminPanel.style.display = 'flex';
-                // Adiciona o evento de clique APENAS para admin
-                btnAdminPanel.onclick = function() {
-                    go('settings-admin'); 
-                    carregarDadosAdmin();
-                };
-            } else {
-                // Se não for admin, remove o botão da tela para não ser inspecionado
-                btnAdminPanel.remove(); 
-            }
-        }
-    } catch (err) {
-        console.error("Erro ao verificar permissão de admin:", err);
-        const btnSelector = document.getElementById('btn-model-selector');
-        if (btnSelector) btnSelector.style.display = 'none';
-        const btnAdminPanel = document.getElementById('btnAdminPanel');
-        if (btnAdminPanel) btnAdminPanel.remove();
-    }
-}
 // ==========================================
 // FUNÇÃO PARA CARREGAR DADOS DO PLANO (Recuperada)
 // ==========================================
-async function carregarDadosPlano() {
-    try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) return;
-
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('credits, plan')
-            .eq('id', session.user.id)
-            .single();
-
-        if (profile) {
-            // Atualiza o nome do plano
-            const planNameEl = document.getElementById('planName');
-            if (planNameEl) {
-                planNameEl.innerText = profile.plan === 'free' ? 'Gratuito' : 
-                                      profile.plan === 'essencial' ? 'Essencial' : 'Profissional';
-            }
-
-            // Atualiza a barra de créditos
-            const creditsTextEl = document.getElementById('creditsText');
-            const creditsBarEl = document.getElementById('creditsBar');
-            
-            if (creditsTextEl) {
-                const maxCredits = profile.plan === 'free' ? 100 : 
-                                  profile.plan === 'essencial' ? 8000 : 20000;
-                creditsTextEl.innerText = `${profile.credits} / ${maxCredits}`;
-                
-                if (creditsBarEl) {
-                    const percentage = (profile.credits / maxCredits) * 100;
-                    creditsBarEl.style.width = `${Math.min(percentage, 100)}%`;
-                }
-            }
-        }
-    } catch (err) {
-        console.error("Erro ao carregar dados do plano:", err);
-    }
-}
 async function carregarDadosPlano() {
     try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -5485,38 +5457,16 @@ function fecharPensamento() {
   </div>
 </div>
 
-<!-- Modal de Modelos (Dev Mode) -->
+<!-- Modal de Seleção de Modelo de IA (Dinâmico) -->
 <div id="modelSelectorOverlay" class="modal-overlay" onclick="fecharModalModelos()"></div>
 <div id="modelSelectorModal" class="modal-box" style="max-width: 500px; padding: 0; overflow: hidden;">
-    <div class="modal-header" style="padding: 16px 20px;"><h3 style="font-size: 16px;">Escolher Modelo de IA</h3><button class="modal-close" onclick="fecharModalModelos()">×</button></div>
-    <div class="modal-content" style="padding: 12px 16px; background: #070b14; max-height: 70vh; overflow-y: auto;">
-        <!-- Automático -->
-        <div class="model-card active" id="model-card-auto" onclick="selecionarModelo('')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">🤖 Automático (Recomendado)</div><div style="font-size: 12px; color: rgba(255,255,255,.5);">O Router escolhe o melhor modelo para o seu custo.</div></div>
-            <div class="model-check" style="color: #4f8dff; font-weight: bold;">✓</div>
-        </div>
-        <!-- Modelos Google -->
-        <div class="modal-section-title">Google Direto</div>
-        <div class="model-card" id="model-card-gemini-flash" onclick="selecionarModelo('gemini-3.8-flash')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">Gemini 3.8 Flash <span style="color:#4fd1c5; font-size:10px; background:rgba(79,209,197,0.1); padding:2px 6px;">Custo Baixo</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Rápido e econômico. Ideal para conversas.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
-        </div>
-        <div class="model-card" id="model-card-gemini-pro" onclick="selecionarModelo('gemini-3.8-pro')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">Gemini 3.8 Pro <span style="color:#fca5a5; font-size:10px; background:rgba(252,165,165,0.1); padding:2px 6px;">Custo Alto</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Análise profunda. Ideal para contratos longos.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
-        </div>
-        <!-- Modelos OpenRouter -->
-        <div class="modal-section-title">OpenRouter</div>
-        <div class="model-card" id="model-card-gpt4o" onclick="selecionarModelo('openai/gpt-4o-mini')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">GPT-4o mini <span style="color:#4fd1c5; font-size:10px; background:rgba(79,209,197,0.1); padding:2px 6px;">Custo Baixo</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Excelente para resumos e e-mails.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
-        </div>
-        <div class="model-card" id="model-card-claude" onclick="selecionarModelo('anthropic/claude-3.5-sonnet')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">Claude 3.5 Sonnet <span style="color:#f59e0b; font-size:10px; background:rgba(245,158,11,0.1); padding:2px 6px;">Custo Médio</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Forte em leitura de documentos. Muito inteligente.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
-        </div>
-        <div class="model-card" id="model-card-deepseek" onclick="selecionarModelo('deepseek/deepseek-chat')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">DeepSeek Chat <span style="color:#4fd1c5; font-size:10px; background:rgba(79,209,197,0.1); padding:2px 6px;">Custo Baixo</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Melhor custo-benefício para textos longos.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
-        </div>
-        <div class="model-card" id="model-card-llama" onclick="selecionarModelo('meta-llama/llama-3.3-70b-instruct:free')">
-            <div style="flex:1;"><div style="font-weight: 600; font-size: 14px; color: #fff;">Llama 3.3 70B <span style="color:#10b981; font-size:10px; background:rgba(16,185,129,0.1); padding:2px 6px;">Grátis</span></div><div style="font-size: 12px; color: rgba(255,255,255,.5);">Modelo gratuito. Bom para testes.</div></div><div class="model-check" style="display:none; color: #4f8dff;">✓</div>
-        </div>
+    <div class="modal-header" style="padding: 16px 20px;">
+        <h3 style="font-size: 16px;">Escolher Modelo de IA</h3>
+        <button class="modal-close" onclick="fecharModalModelos()">×</button>
+    </div>
+    
+    <div class="modal-content" id="model-list-container" style="padding: 12px 16px; background: #070b14; max-height: 70vh; overflow-y: auto;">
+        <!-- O JavaScript vai injetar os cartões aqui -->
     </div>
 </div>
 <!-- Modal de Pensamento da IA -->
