@@ -1,4 +1,4 @@
-const CACHE_NAME = 'macrus-v6'; 
+const CACHE_NAME = 'macrus-v7'; 
 
 // Instalação: Ativa o novo Service Worker imediatamente
 self.addEventListener('install', event => {
