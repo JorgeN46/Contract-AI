@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
     const userId = user.id; 
     if (authError || !user) return res.status(401).json({ error: 'Sessão expirada.' });
 
-    const { message, fileText, systemPrompt, mode, history, images, memory, developerModel } = req.body;
+    const { message, fileText, systemPrompt, mode, history, images, memory, developerModel, segundaOpiniao } = req.body;
 
     // 2. Validação Antecipada
     const mensagemValida = typeof message === 'string' && message.trim().length > 0;
@@ -61,23 +61,30 @@ module.exports = async function handler(req, res) {
     else if (mode === 'premium') basePrompt = promptAnalise; 
     else { basePrompt = promptPadrao; modoParaRoteamento = 'padrao'; }
 
-    // 6. Roteamento de Modelo (Garantindo o Admin com fallback de email)
+    // 6. Roteamento de Modelo
     const planoUsuario = profile?.plan || 'free';
-    // 👇 Trava de segurança pro seu Dev Mode nunca quebrar
     const isAdmin = profile?.role === 'admin' || profile?.is_admin === true || user.email === 'jmf821507@gmail.com';
     
-    const { modelo: modeloEscolhido, isForced } = decidirModelo(planoUsuario, modoParaRoteamento, developerModel, isAdmin);
+    // Se for segunda opinião e o plano for Pro, força o modelo Kimi
+    let modeloEscolhido, isForced;
+    if (segundaOpiniao && planoUsuario === 'profissional') {
+        modeloEscolhido = 'moonshotai/kimi-k3.1-pro';
+        isForced = true;
+    } else {
+        const decisao = decidirModelo(planoUsuario, modoParaRoteamento, developerModel, isAdmin);
+        modeloEscolhido = decisao.modelo;
+        isForced = decisao.isForced;
+    }
 
     // ==========================================
-    // 👇 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG EM PARALELO) 👇
+    // 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG)
     // ==========================================
     const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
 
     if (isAnalise && fileText && fileText.trim().length > 1000) {
-        console.log("⚖️ Iniciando varredura cirúrgica no contrato...");
-        
+        console.log("⚖️ Iniciando varredura de leis...");
         try {
-            const MAX_CHUNKS = 6; // Reduzido para 6 para ser mais rápido
+            const MAX_CHUNKS = 6; 
             const CHUNK_SIZE = 3000; 
             let trechosParaBuscar = [];
 
@@ -91,9 +98,6 @@ module.exports = async function handler(req, res) {
                 }
             }
 
-            console.log(`🔍 Buscando leis em ${trechosParaBuscar.length} pontos em paralelo...`);
-
-            // 👇 MÁGICA DA VELOCIDADE: Promise.all 👇
             const promessasLeis = trechosParaBuscar.map(trecho => buscarLeisRelevantes(trecho));
             const resultadosLeis = await Promise.all(promessasLeis);
 
@@ -102,7 +106,6 @@ module.exports = async function handler(req, res) {
                 if (leis && leis.length > 0) todasAsLeis = todasAsLeis.concat(leis);
             });
 
-            // Remove leis duplicadas
             const leisUnicas = [];
             const leisVistas = new Set();
             
@@ -117,20 +120,15 @@ module.exports = async function handler(req, res) {
             if (leisUnicas.length > 0) {
                 const textoLeis = leisUnicas.map(l => `${l.norma} - ${l.citacao}: "${l.texto}"`).join('\n\n');
                 basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use OBRIGATORIAMENTE essas leis para basear sua análise e cite os artigos):\n${textoLeis}`;
-                console.log(`✅ ${leisUnicas.length} leis únicas encontradas e injetadas.`);
-            } else {
-                console.log("⚠️ Nenhuma lei específica encontrada.");
             }
-            
         } catch (err) {
             console.error("❌ Falha ao buscar leis:", err);
         }
     }
-    // ==========================================
 
     // 8. Montagem do Conteúdo Final
     let memoriaTexto = (memory && Array.isArray(memory) && memory.length > 0) ? "\n\nO que você já sabe sobre este usuário: " + memory.join(", ") + "." : "";
-    let avisoPlano = (planoUsuario === 'free') ? "\n\nAVISO DO SISTEMA: O usuário está no plano gratuito. Se o documento for muito complexo, finalize a resposta com: '💡 Dica: Para análises mais profundas, faça upgrade para o Plano Pro.'" : "";
+    let avisoPlano = (planoUsuario === 'free') ? "\n\nAVISO DO SISTEMA: O usuário está no plano gratuito. Faça upgrade para o Plano Pro para uma análise mais profunda.'" : "";
     const finalInstruction = (systemPrompt ? basePrompt + "\n\nPreferências do usuário: " + systemPrompt : basePrompt) + memoriaTexto + avisoPlano;
 
     let messages = [];
@@ -154,35 +152,29 @@ module.exports = async function handler(req, res) {
     messages.push({ role: 'user', content: userContent });
 
     // ==========================================
-    // 👇 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM 👇
+    // 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM
     // ==========================================
     const palavrasDeImagem = ['crie uma imagem', 'gere uma imagem', 'desenhe', 'faça uma arte', 'crie um logo', 'gere um logo', 'crie uma foto', 'gere uma foto'];
     const pedidoDeImagem = palavrasDeImagem.some(palavra => (message || '').toLowerCase().includes(palavra));
 
     if (pedidoDeImagem && !fileText) {
         try {
-            // Verifica se o usuário pediu qualidade ou edição (para usar o modelo mais potente)
             const pedeQualidade = (message || '').toLowerCase().includes('qualidade') || (message || '').toLowerCase().includes('editar');
             const modoImagem = pedeQualidade ? 'qualidade' : 'rapido';
             
-            console.log(`🎨 Pedido de imagem detectado. Modo: ${modoImagem}`);
-            
-            // Passa o texto como prompt para o Google
             await gerarImagemIA(message, res, modoImagem);
-            return; // Finaliza a requisição aqui
+            return;
         } catch (imgError) {
             console.error("❌ Falha ao gerar imagem:", imgError);
             res.end();
             return;
         }
     }
-    // ==========================================
 
-    // 9. Chamada da IA e Registro (COM OS PARÂMETROS CORRIGIDOS)
+    // 9. Chamada da IA e Registro
     try {
         const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
         if (tokensInfo) {
-          // 👇 ESSA É A CORREÇÃO MAIS IMPORTANTE DA AUDITORIA 👇
           await registrarUsoTokens(
               supabaseAdmin, 
               userId, 
@@ -207,4 +199,12 @@ module.exports = async function handler(req, res) {
     if (!res.headersSent) res.status(500).json({ error: 'Erro no servidor', details: error.message });
     else res.end();
   }
+};
+
+module.exports.config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '10mb', // Aumenta o limite para aceitar imagens grandes
+    },
+  },
 };
