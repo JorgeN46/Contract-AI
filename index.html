@@ -4482,14 +4482,14 @@ async function gerarGraficoHistorico() {
   }
 }
 async function concederAcessoVIP() {
-  var userId = document.getElementById('adminEmailPresente').value.trim(); // Agora é o ID
+  var input = document.getElementById('adminEmailPresente').value.trim();
   var plano = document.getElementById('adminPlanoPresente').value;
   var creditos = parseInt(document.getElementById('adminCreditosPresente').value) || 0;
   var fb = document.getElementById('adminFeedbackVip');
 
-  if (!userId) {
+  if (!input) {
     fb.style.color = '#fca5a5';
-    fb.textContent = 'Por favor, digite o ID do usuário.';
+    fb.textContent = 'Por favor, digite o e-mail ou ID do usuário.';
     return;
   }
 
@@ -4497,39 +4497,50 @@ async function concederAcessoVIP() {
   fb.textContent = 'Buscando usuário e atualizando...';
 
   try {
-    // 1. Verifica se o usuário existe pelo ID
-    let { data: usuario, error: buscaError } = await supabase
-      .from('profiles')
-      .select('id, plan')
-      .eq('id', userId)
-      .maybeSingle();
+    // 1. Busca o usuário (por email ou ID)
+    let query = supabase.from('profiles').select('id, plan');
+    
+    if (input.includes('@')) {
+        query = query.eq('email', input);
+    } else {
+        query = query.eq('id', input);
+    }
+
+    let { data: usuario, error: buscaError } = await query.maybeSingle();
 
     if (buscaError || !usuario) {
       fb.style.color = '#fca5a5';
-      fb.textContent = 'Usuário não encontrado. Verifique se o ID está correto.';
+      fb.textContent = 'Usuário não encontrado. Verifique se o e-mail/ID está correto.';
       return;
     }
 
-    // 2. Atualiza o plano e os créditos
+    // 2. Monta os dados para atualizar
     let updateData = { credits: creditos };
-    if (plano !== 'free') updateData.plan = plano;
+    if (plano !== 'free') {
+        updateData.plan = plano;
+    }
 
-    let { error: updateError } = await supabase
+    // 3. Atualiza E PEDE PARA O BANCO DEVOLVER O DADO ATUALIZADO
+    let { data: updatedData, error: updateError } = await supabase
       .from('profiles')
       .update(updateData)
-      .eq('id', userId);
+      .eq('id', usuario.id)
+      .select(); // 👈 O SEGREDO ESTÁ AQUI
 
-    if (updateError) throw updateError;
+    // Se o banco bloqueou (RLS), o updateError é nulo, mas o updatedData fica vazio.
+    if (updateError || !updatedData || updatedData.length === 0) {
+        throw new Error("Permissão negada no banco ou falha na atualização.");
+    }
 
     fb.style.color = '#4fd1c5';
-    fb.textContent = `✅ Sucesso! O usuário ${userId} agora tem o plano "${plano}" e ${creditos} créditos.`;
+    fb.textContent = `✅ Sucesso! Plano alterado para "${plano}" e ${creditos} créditos.`;
     
     document.getElementById('adminEmailPresente').value = '';
 
   } catch (error) {
     console.error(error);
     fb.style.color = '#fca5a5';
-    fb.textContent = 'Erro ao atualizar: ' + error.message;
+    fb.textContent = 'Erro: ' + error.message;
   }
 }
 // ==========================================
