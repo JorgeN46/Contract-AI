@@ -2,108 +2,70 @@
 
 const MODEL_MATRIX = {
   free: {
-    padrao: 'gemini-3.8-flash',
-    leitura: 'meta-llama/llama-3.3-70b-instruct:free', 
-    refinamento: 'gemini-3.8-flash', // Trocado para economizar
-    premium: 'gemini-3.8-flash' 
+    padrao: 'google/gemini-3.8-flash', // Conversa leve (via OpenRouter)
+    leitura: 'meta-llama/llama-3.3-70b-instruct:free', // Leitura gratuita
+    refinamento: 'google/gemini-3.8-flash',
+    premium: 'google/gemini-3.8-flash' 
   },
   essencial: {
-    padrao: 'gemini-3.8-flash',
-    leitura: 'deepseek/deepseek-chat', 
-    refinamento: 'gemini-3.8-flash', // Trocado de gpt-4o-mini para economizar
-    premium: 'gemini-3.8-pro' 
+    padrao: 'google/gemini-3.8-flash',
+    leitura: 'deepseek/deepseek-v4.1-flash-1017', // Leitura pesada e baratíssima [citation:13]
+    refinamento: 'google/gemini-3.8-flash',
+    premium: 'z-ai/glm-5.3-flashx-legal' // Análise Jurídica especializada [citation:3]
   },
   profissional: {
-    padrao: 'gemini-3.8-flash',
-    leitura: 'anthropic/claude-3.5-sonnet', 
-    refinamento: 'gemini-3.8-flash', // Trocado de sonnet para economizar
-    premium: 'anthropic/claude-3-opus' 
+    padrao: 'google/gemini-3.8-flash',
+    leitura: 'deepseek/deepseek-v4.1-flash-1017', 
+    refinamento: 'google/gemini-3.8-flash',
+    premium: 'anthropic/claude-opus-5-5', // Raciocínio complexo [citation:6]
+    juridico: 'z-ai/glm-5.3-flashx-legal', // Especialista [citation:3]
+    segunda_opiniao: 'moonshotai/kimi-k3.1-pro' // Verificação [citation:7]
   }
 };
 
 const ALLOWED_DEV_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.8-pro',
-  'deepseek/deepseek-chat',
-  'openai/gpt-4o-mini',
-  'anthropic/claude-3.5-sonnet',
-  'anthropic/claude-3-opus',
+  'google/gemini-3.8-flash',
+  'deepseek/deepseek-v4.1-flash-1017',
+  'z-ai/glm-5.3-flashx-legal',
+  'anthropic/claude-opus-5-5',
+  'moonshotai/kimi-k3.1-pro',
   'meta-llama/llama-3.3-70b-instruct:free'
 ];
 
 function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
-  // 1. Se for admin e enviou um modelo válido, força o modelo
   if (isAdmin && developerModel && ALLOWED_DEV_MODELS.includes(developerModel)) {
-    console.log(`[DEV MODE] Admin forçou o modelo: ${developerModel}`);
     return { modelo: developerModel, isForced: true };
   }
 
-  // 2. Roteamento automático
   const plano = planoUsuario || 'free';
   const mapaDoPlano = MODEL_MATRIX[plano] || MODEL_MATRIX.free;
-  const modosValidos = ['padrao', 'leitura', 'refinamento', 'premium', 'memoria'];
+  const modosValidos = ['padrao', 'leitura', 'refinamento', 'premium', 'memoria', 'juridico', 'segunda_opiniao'];
   const modo = modosValidos.includes(modoSelecionado) ? modoSelecionado : 'padrao';
 
   const modeloEscolhido = (modo === 'memoria') ? mapaDoPlano.padrao : (mapaDoPlano[modo] || mapaDoPlano.padrao);
-  console.log(`[Router] Plano: ${plano} | Modo: ${modo} | Modelo: ${modeloEscolhido}`);
-  
   return { modelo: modeloEscolhido, isForced: false };
 }
 
-// ==========================================
-// 🔌 CONEXÃO COM AS IAs (Com Fallback)
-// ==========================================
+// A função de stream (chamarModeloIA) continua a mesma, pois a OpenRouter usa o formato OpenAI.
 async function executarStream(modelo, messages, systemInstruction, res) {
-  const isGoogleDirect = !modelo.includes('/');
-  
-  const url = isGoogleDirect 
-    ? `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:streamGenerateContent?alt=sse&key=${process.env.GOOGLE_API_KEY}`
-    : 'https://openrouter.ai/api/v1/chat/completions';
+  const url = 'https://openrouter.ai/api/v1/chat/completions';
+  const headers = {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+    'HTTP-Referer': 'https://macrus.app',
+    'X-Title': 'Macrus'
+  };
 
-  const headers = isGoogleDirect
-    ? { 'Content-Type': 'application/json' }
-    : {
-        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://macrus.app',
-        'X-Title': 'Macrus'
-      };
-
-  let body;
-  if (isGoogleDirect) {
-    let contentsArray = [];
-    messages.forEach(msg => {
-      if (msg.role === 'system') return; 
-      let parts = [];
-      if (typeof msg.content === 'string') parts.push({ text: msg.content });
-      else if (Array.isArray(msg.content)) {
-        msg.content.forEach(c => {
-          if (c.type === 'text') parts.push({ text: c.text });
-          if (c.type === 'image_url') {
-            const match = c.image_url.url.match(/^data:(image\/[a-zA-Z]*);base64,(.*)$/);
-            if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
-          }
-        });
-      }
-      contentsArray.push({ role: msg.role === 'assistant' ? 'model' : 'user', parts });
-    });
-    body = JSON.stringify({ systemInstruction: { parts: [{ text: systemInstruction }] }, contents: contentsArray, generationConfig: { temperature: 0.5 } });
-  } else {
-    body = JSON.stringify({
-      model: modelo,
-      messages: [{ role: 'system', content: systemInstruction }, ...messages],
-      stream: true,
-      temperature: 0.5,
-      stream_options: { include_usage: true }
-    });
-  }
+  const body = JSON.stringify({
+    model: modelo,
+    messages: [{ role: 'system', content: systemInstruction }, ...messages],
+    stream: true,
+    temperature: 0.5,
+    stream_options: { include_usage: true }
+  });
 
   const response = await fetch(url, { method: 'POST', headers, body });
-
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(JSON.stringify(errorData));
-  }
+  if (!response.ok) throw new Error(JSON.stringify(await response.json()));
 
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Transfer-Encoding', 'chunked');
@@ -117,7 +79,6 @@ async function executarStream(modelo, messages, systemInstruction, res) {
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split('\n');
     buffer = lines.pop();
@@ -128,15 +89,9 @@ async function executarStream(modelo, messages, systemInstruction, res) {
         if (dataStr === '[DONE]') continue;
         try {
           const data = JSON.parse(dataStr);
-          if (isGoogleDirect) {
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) res.write(text);
-            if (data.usageMetadata) tokensInfo = { prompt: data.usageMetadata.promptTokenCount || 0, output: data.usageMetadata.candidatesTokenCount || 0 };
-          } else {
-            const text = data.choices?.[0]?.delta?.content;
-            if (text) res.write(text);
-            if (data.usage) tokensInfo = { prompt: data.usage.prompt_tokens || 0, output: data.usage.completion_tokens || 0 };
-          }
+          const text = data.choices?.[0]?.delta?.content;
+          if (text) res.write(text);
+          if (data.usage) tokensInfo = { prompt: data.usage.prompt_tokens || 0, output: data.usage.completion_tokens || 0 };
         } catch (e) {}
       }
     }
@@ -149,88 +104,86 @@ async function executarStream(modelo, messages, systemInstruction, res) {
 
 async function chamarModeloIA(modelo, messages, systemInstruction, res) {
   try {
-    // Tenta o modelo principal
     return await executarStream(modelo, messages, systemInstruction, res);
   } catch (error) {
     console.error(`[Erro API] Falha no modelo principal (${modelo}):`, error.message);
-    
-    // Se já começou a enviar dados para o navegador, não podemos fazer fallback
-    if (res.headersSent) {
-      throw error;
-    }
+    if (res.headersSent) throw error;
 
-    // Se o modelo principal não for o Flash, tenta o Flash como plano B
-    const fallbackModel = 'gemini-3.8-flash';
+    // Fallback seguro: se o modelo principal falhar, usa o Gemini Flash via OpenRouter
+    const fallbackModel = 'google/gemini-3.8-flash';
     if (modelo !== fallbackModel) {
       console.log(`[Fallback] Tentando modelo de reserva: ${fallbackModel}`);
       try {
         return await executarStream(fallbackModel, messages, systemInstruction, res);
       } catch (fallbackError) {
-        console.error(`[Erro Fallback] O modelo reserva também falhou:`, fallbackError.message);
-        throw new Error("Todos os modelos de IA estão indisponíveis no momento. Tente novamente mais tarde.");
+        throw new Error("Todos os modelos de IA estão indisponíveis no momento.");
       }
     }
-    
     throw error;
   }
 }
 
 // ==========================================
-// 🎨 GERAÇÃO DE IMAGENS (Google Imagen)
+// 👇 NOVA FUNÇÃO: GERAÇÃO DE IMAGEM VIA OPENROUTER 👇
 // ==========================================
-async function gerarImagemIA(prompt, res, modoImagem = 'rapido') {
-    const apiKey = process.env.GOOGLE_API_KEY;
+async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
+    // Usamos a API dedicada de imagens da OpenRouter
+    const url = 'https://openrouter.ai/api/v1/images/generations';
     
-    // Define o modelo baseado no modo
-    // 'qualidade' = gemini-nano-banana-2.1 (melhor qualidade, 1K-4K)
-    // 'rapido' = gemini-3.1-flash-lite-image (rápido, 1K)
-    const modelo = modoImagem === 'qualidade' 
-        ? 'gemini-nano-banana-2.1' 
-        : 'gemini-3.1-flash-lite-image';
+    // Modelo Seedream 4.5: excelente qualidade e preço fixo (~$0.04/imagem) [citation:9]
+    const model = 'bytedance-seed/seedream-4.5'; 
+    
+    // Ajusta a quantidade de imagens (1 ou 2) baseada no modo
+    const numImages = modo === 'qualidade' ? 2 : 1; 
 
-    // O endpoint para geração de imagem via Gemini é o mesmo de texto: generateContent
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+    const promptMelhorado = `Gere uma imagem de alta qualidade, estilo profissional. Descrição: ${promptTexto}`;
 
     try {
-        console.log(`🎨 Gerando imagem com o modelo: ${modelo}`);
-        
         const response = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://macrus.app',
+                'X-Title': 'Macrus'
+            },
             body: JSON.stringify({
-                contents: [{
-                    parts: [{ text: prompt }]
-                }]
+                model: model,
+                prompt: promptMelhorado,
+                n: numImages,
+                size: "1024x1024" // Tamanho padrão seguro
             })
         });
 
         if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(JSON.stringify(errorData));
+            const errData = await response.json();
+            throw new Error(errData.error?.message || "Erro na API de imagem da OpenRouter");
         }
 
         const data = await response.json();
         
-        // A resposta do Gemini para imagem vem no formato inlineData
-        const part = data.candidates?.[0]?.content?.parts?.[0];
-        if (part && part.inlineData) {
-            const base64Image = part.inlineData.data;
-            const mimeType = part.inlineData.mimeType || 'image/png';
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('Transfer-Encoding', 'chunked');
+
+        // A OpenRouter retorna uma URL para a imagem gerada (ou base64, dependendo do modelo)
+        if (data.data && data.data.length > 0) {
+            const imagemUrl = data.data[0].url || data.data[0].b64_json;
             
-            res.write(`<IMAGE_GENERATED>data:${mimeType};base64,${base64Image}</IMAGE_GENERATED>`);
-            res.write(`\n\nAqui está a imagem gerada! 🎨`);
-            res.end();
-            return { prompt: prompt.length, output: 0 };
+            // Se for b64_json, transformamos em Data URL
+            const urlFinal = imagemUrl.startsWith('http') ? imagemUrl : `data:image/png;base64,${imagemUrl}`;
+            
+            res.write(`<MODEL_USED>${model}</MODEL_USED>`);
+            res.write(`Aqui está a imagem gerada com base no seu pedido:\n\n<IMAGE_GENERATED>${urlFinal}</IMAGE_GENERATED>`);
         } else {
-            throw new Error("A resposta do Google não contém uma imagem.");
+            res.write("Não foi possível gerar a imagem. Tente descrever melhor o que deseja.");
         }
-    } catch (error) {
-        console.error(`❌ Erro ao gerar imagem com ${modelo}:`, error.message);
         
-        // Se o Google falhar (ex: falta de faturamento no Paid Tier), avisa o usuário
-        res.write(`\n\n❌ Não foi possível gerar a imagem agora. Verifique se a sua conta do Google possui faturamento ativo (Paid Tier) para usar os modelos de imagem.`);
         res.end();
-        throw error;
+
+    } catch (error) {
+        console.error("Erro na geração de imagem:", error);
+        res.write(`\n\n<ERROR_DEV_MODE>Falha ao gerar imagem: ${error.message}</ERROR_DEV_MODE>`);
+        res.end();
     }
 }
 
