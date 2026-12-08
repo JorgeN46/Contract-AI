@@ -1,5 +1,28 @@
 // ==========================================
-// 1. CONTROLE DE TELA INICIAL (O ÚNICO E VERDADEIRO)
+// 1. FUNÇÕES AUXILIARES (Globais)
+// ==========================================
+async function verificarAdmin(userId) {
+    try {
+        const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single();
+        const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
+
+        const btnSelector = document.getElementById('btn-model-selector');
+        if (btnSelector) btnSelector.style.display = isAdmin ? 'grid' : 'none';
+
+        const btnAdminPanel = document.getElementById('btnAdminPanel');
+        if (btnAdminPanel) btnAdminPanel.style.display = isAdmin ? 'flex' : 'none';
+
+    } catch (err) {
+        console.error("Erro ao verificar permissão de admin:", err);
+        const btnSelector = document.getElementById('btn-model-selector');
+        if (btnSelector) btnSelector.style.display = 'none';
+        const btnAdminPanel = document.getElementById('btnAdminPanel');
+        if (btnAdminPanel) btnAdminPanel.style.display = 'none';
+    }
+}
+
+// ==========================================
+// 2. CONTROLE DE TELA INICIAL
 // ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
     const loadingScreen = document.getElementById('screen-loading');
@@ -16,7 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         go('dashboard');
         atualizarDadosUsuario(session.user.email);
         renderizarHistorico();
-        verificarAdmin(session.user.id);
+        verificarAdmin(session.user.id); // Agora funciona, pois está no escopo global
         if (typeof carregarPersonalizacaoDoBanco === 'function') carregarPersonalizacaoDoBanco(session.user.id);
     } else {
         go('landing');
@@ -24,10 +47,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ==========================================
-// 2. MONITOR DE LOGIN (ÚNICO)
+// 3. MONITOR DE LOGIN E TOKENS
 // ==========================================
 supabase.auth.onAuthStateChange(async (event, session) => {
-  monitorarTelas();
   // 🔐 RECUPERAÇÃO DE SENHA
   if (event === "PASSWORD_RECOVERY") {
     var novaSenha = prompt("Digite a sua NOVA senha (mínimo 6 caracteres):");
@@ -57,25 +79,12 @@ supabase.auth.onAuthStateChange(async (event, session) => {
           go('dashboard'); 
       }
 
-      // 👇 VERIFICAÇÃO DE ADMIN
-      try {
-          const { data: profile } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
-          
-          const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
+      // 👇 Verifica Admin (chama a função global)
+      await verificarAdmin(session.user.id);
 
-          const btnSelector = document.getElementById('btn-model-selector');
-          if (btnSelector) btnSelector.style.display = isAdmin ? 'grid' : 'none';
-
-          const btnAdminPanel = document.getElementById('btnAdminPanel');
-          if (btnAdminPanel) btnAdminPanel.style.display = isAdmin ? 'flex' : 'none';
-
-      } catch (err) {
-          console.error("Erro ao verificar permissão de admin:", err);
-          const btnSelector = document.getElementById('btn-model-selector');
-          if (btnSelector) btnSelector.style.display = 'none'; 
-      }
-
+      // ==========================================
       // 👇 SALVAMENTO DE TOKENS (GOOGLE E NOTION)
+      // ==========================================
       if (event === 'SIGNED_IN') {
           let updateData = {};
           const providers = session.user.app_metadata.providers || [];
@@ -121,22 +130,6 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       }
     }
   } 
-// Função para verificar se é admin
-async function verificarAdmin(userId) {
-    try {
-        const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single();
-        const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
-
-        const btnSelector = document.getElementById('btn-model-selector');
-        if (btnSelector) btnSelector.style.display = isAdmin ? 'grid' : 'none';
-
-        const btnAdminPanel = document.getElementById('btnAdminPanel');
-        if (btnAdminPanel) btnAdminPanel.style.display = isAdmin ? 'flex' : 'none';
-
-    } catch (err) {
-        console.error("Erro ao verificar permissão de admin:", err);
-    }
-}
   
   // ==========================================
   // 🔴 LOGOUT
