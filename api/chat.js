@@ -125,9 +125,9 @@ module.exports = async function handler(req, res) {
         }
     }
 
-    // 8. Montagem do Conteúdo Final
+       // 8. Montagem do Conteúdo Final
     let memoriaTexto = (memory && Array.isArray(memory) && memory.length > 0) ? "\n\nO que você já sabe sobre este usuário: " + memory.join(", ") + "." : "";
-    let avisoPlano = (planoUsuario === 'free') ? "\n\nAVISO DO SISTEMA: O usuário está no plano gratuito. Faça upgrade para o Plano Pro para uma análise mais profunda.'" : "";
+    let avisoPlano = (planoUsuario === 'free') ? "\n\nAVISO DO SISTEMA: O usuário está no plano gratuito." : "";
     const finalInstruction = (systemPrompt ? basePrompt + "\n\nPreferências do usuário: " + systemPrompt : basePrompt) + memoriaTexto + avisoPlano;
 
     let messages = [];
@@ -138,18 +138,18 @@ module.exports = async function handler(req, res) {
       messages.push({ role: msg.role === 'ai' ? 'assistant' : 'user', content: msg.content });
     });
 
-    let promptFinal = message || "Por favor, analise o conteúdo enviado.";
+    // 👇 A MÁGICA ACONTECE AQUI 👇
+    let promptFinal = "";
+    
     if (fileText && fileText.trim().length > 0) {
-      promptFinal = "O usuário enviou o(s) seguinte(s) documento(s):\n\n" + fileText.substring(0, 800000) + "\n\nInstrução do usuário: " + (message || "Analise e compare os documentos.");
+        // Força o texto inteiro (até 800k) para dentro do prompt
+        promptFinal = `Você recebeu um documento. Leia o texto completo abaixo:\n\n${fileText.substring(0, 800000)}\n\nFim do documento.\n\nAgora, responda à instrução do usuário: ${message || "Analise o documento."}`;
+    } else {
+        promptFinal = message || "Por favor, analise o conteúdo enviado.";
     }
 
     let userContent = [{ type: 'text', text: promptFinal }];
-    if (images && images.length > 0) {
-      images.forEach(imgUrl => userContent.push({ type: 'image_url', image_url: { url: imgUrl } }));
-    }
-
-    messages.push({ role: 'user', content: userContent });
-
+    
     // ==========================================
     // 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM
     // ==========================================
