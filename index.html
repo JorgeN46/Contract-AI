@@ -3284,6 +3284,10 @@ async function chamarIA(mensagemUsuario){
   var corOriginal = btnSend.style.background;
   
   try {
+    // 👇 CORREÇÃO CRÍTICA: Salva os dados ANTES de qualquer await, para não perder o anexo
+    const textoPDFSeguro = textoArquivoExtraido || "";
+    const imagensSeguras = imagensAnexadas ? [...imagensAnexadas] : [];
+
     var promptPersonalizado = localStorage.getItem('contractai_prompt') || '';
     var modoAtual = localStorage.getItem('contractai_mode') || 'padrao';
     
@@ -3306,12 +3310,12 @@ async function chamarIA(mensagemUsuario){
             },
             body: JSON.stringify({
                 message: mensagemUsuario,
-                fileText: textoArquivoExtraido,
+                fileText: textoPDFSeguro, // 👈 Usa a variável segura
                 systemPrompt: promptPersonalizado,
                 mode: modoAtual,
                 history: conversaAtual.slice(-10),
                 userId: localStorage.getItem('contractai_user_id'),
-                images: imagensAnexadas,
+                images: imagensSeguras, // 👈 Usa a variável segura
                 memory: JSON.parse(localStorage.getItem('contractai_memory') || '[]'),
                 developerModel: developerModel 
             }),
@@ -3322,19 +3326,16 @@ async function chamarIA(mensagemUsuario){
     let resposta;
     
     try {
-        // 1. Tenta a Vercel primeiro
         console.log("🟢 Tentando Vercel...");
         resposta = await fazerChamada('/api/chat');
         
-        // Se a Vercel der erro de servidor (500) ou timeout (504), joga para o catch
         if (resposta.status === 504 || resposta.status === 500) {
             throw new Error("Vercel Timeout/Erro");
         }
     } catch (errVercel) {
-        // 2. Se a Vercel falhar, tenta o Railway
         console.warn("⚠️ Vercel falhou ou demorou. Tentando Railway...", errVercel);
         
-        // Substitua pela URL real do seu Railway (se for diferente)
+        // Substitua pela URL real do seu Railway
         const RAILWAY_URL = 'https://macrus-ai-server-production.up.railway.app/api/chat';
         
         try {
@@ -3351,7 +3352,6 @@ async function chamarIA(mensagemUsuario){
       let erroReal = await resposta.text();
       throw new Error(`Status ${resposta.status}: ${erroReal}`);
     }
-    // ==========================================
 
     btnSend.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:16px;height:16px;"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
     btnSend.style.background = '#ef4444';
@@ -3379,34 +3379,29 @@ async function chamarIA(mensagemUsuario){
         var contentBox = divTemp.querySelector('.msg-ai-content');
         let textoLimpo = textoAcumulado;
         
-        // Limpa os tokens do texto
         const matchTokens = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
         if (matchTokens) {
             try { dadosTokens = JSON.parse(matchTokens[1]); } catch(e){}
             textoLimpo = textoLimpo.replace(matchTokens[0], '');
         }
 
-        // Extrai o nome do modelo usado
         const matchModelo = textoLimpo.match(/<MODEL_USED>(.*?)<\/MODEL_USED>/);
         if (matchModelo) {
             modeloUsadoReal = matchModelo[1];
             textoLimpo = textoLimpo.replace(matchModelo[0], '');
         }
 
-        // Verifica erro no Dev Mode
         const matchErroDev = textoLimpo.match(/<ERROR_DEV_MODE>(.*?)<\/ERROR_DEV_MODE>/s);
         if (matchErroDev) {
             throw new Error(matchErroDev[1]);
         }
 
-        // Verifica se a IA gerou uma imagem
         const matchImagem = textoLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
         if (matchImagem) {
             urlImagemGerada = matchImagem[1];
             textoLimpo = textoLimpo.replace(matchImagem[0], '');
         }
 
-        // Esconde o pensamento interno enquanto a IA digita
         let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
 
         contentBox.innerHTML = DOMPurify.sanitize(marked.parse(textoParaRenderizar)) + '<span style="color:#7db4ff;">▍</span>';
@@ -3430,7 +3425,6 @@ async function chamarIA(mensagemUsuario){
 
     let textoFinalLimpo = textoAcumulado;
     
-    // Limpa as tags de controle do texto final
     const matchTokensFinal = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
     if (matchTokensFinal) {
         try { dadosTokens = JSON.parse(matchTokensFinal[1]); } catch(e){}
@@ -3445,7 +3439,6 @@ async function chamarIA(mensagemUsuario){
         textoFinalLimpo = textoFinalLimpo.replace(matchImagemFinal[0], '');
     }
 
-    // Transforma o pensamento em bloco sanfonado
     let htmlFinal = '';
     const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
     const matchPensamento = textoFinalLimpo.match(regexPensamento);
@@ -3500,6 +3493,8 @@ async function chamarIA(mensagemUsuario){
     }
 
     conversaAtual.push({ role: 'ai', content: textoAcumulado });
+    
+    // 👇 CORREÇÃO CRÍTICA: Limpa o anexo APENAS NO FINAL, depois que tudo deu certo
     textoArquivoExtraido = ""; 
     removerAnexo();
     
@@ -3658,7 +3653,7 @@ function pickPhoto(){
 document.getElementById('photoInput').click();
 document.getElementById('attachMenu').classList.remove('open');
 }
-function pickCamera(){
+function p9ickCamera(){
 document.getElementById('cameraInput').click();
 document.getElementById('attachMenu').classList.remove('open');
 }
@@ -3667,10 +3662,7 @@ function enviarMensagem(){
   var texto = inp.value.trim();
 
   if (isImageAttached) {
-      // Pega a última imagem do array
       var base64Image = imagensAnexadas[imagensAnexadas.length - 1];
-      
-      // Adiciona a imagem ao chat (a função agora lida com Base64)
       adicionarMensagemUsuario(base64Image);
       
       var area = document.getElementById('chatMessages');
@@ -3679,18 +3671,10 @@ function enviarMensagem(){
       if(welcome) welcome.style.display = 'none';
 
       var prompt = texto ? texto : "Analise esta imagem e resolva o que for pedido.";
-      
-      // Limpa as imagens anexadas após o envio para não duplicar
-      imagensAnexadas = [];
-      isImageAttached = false;
-      removerAnexo(); // Limpa a caixinha de anexo visual
-      
-      chamarIA(prompt);
+      chamarIA(prompt); // 👈 Removi o removerAnexo() daqui!
   } 
   else if (arquivoAnexado) {
       var nome = arquivoAnexado;
-      
-      // Verifica se o arquivo veio do Drive para mudar o ícone
       var icone = isDriveFile ? "📁 [Google Drive] " : "📎 ";
       var msgUsuario = texto ? icone + nome + "\n" + texto : icone + nome;
       
@@ -3702,17 +3686,14 @@ function enviarMensagem(){
       if(welcome) welcome.style.display = 'none';
 
       if(texto) {
-          chamarIA("Analise o arquivo '" + nome + "'. Instrução do usuário: " + texto);
+          chamarIA("Instrução: " + texto); // 👈 Removi o removerAnexo() daqui!
       } else {
           setTimeout(function(){
               var origem = isDriveFile ? " (do Google Drive)" : "";
               adicionarMensagemIA('Recebi o arquivo <b>' + nome + '</b>' + origem + '. O que deseja fazer?<div class="msg-options"><button class="msg-opt" onclick="escolherObjetivo(\'Análise\')">📊 Análise</button><button class="msg-opt" onclick="escolherObjetivo(\'Trabalho\')">💼 Trabalho</button><button class="msg-opt" onclick="escolherObjetivo(\'Resumo\')">📝 Resumo</button></div>');
           }, 500);
       }
-      
-      // Reseta a flag do drive após enviar
       isDriveFile = false; 
-      removerAnexo(); // Limpa a caixinha de anexo visual
   } 
   else if(texto) {
       adicionarMensagemUsuario(texto);
