@@ -17,7 +17,7 @@ const MODEL_MATRIX = {
     padrao: 'google/gemini-3.8-flash',
     leitura: 'deepseek/deepseek-v4.1-flash-1017', 
     refinamento: 'google/gemini-3.8-flash',
-    premium: 'anthropic/claude-opus-5.5', // ✅ ID corrigido (ponto)
+    premium: 'anthropic/claude-opus-5.5', 
     juridico: 'z-ai/glm-5.3-flashx-legal',
     segunda_opiniao: 'moonshotai/kimi-k3.1-pro'
   }
@@ -27,10 +27,10 @@ const ALLOWED_DEV_MODELS = [
   'google/gemini-3.8-flash',
   'deepseek/deepseek-v4.1-flash-1017',
   'z-ai/glm-5.3-flashx-legal',
-  'anthropic/claude-opus-5.5', // ✅ ID corrigido
+  'anthropic/claude-opus-5.5', 
   'moonshotai/kimi-k3.1-pro',
   'meta-llama/llama-3.3-70b-instruct:free',
-  'openai/gpt-4o-mini' // (Opcional) Reintegrado para testes
+  'openai/gpt-4o-mini' 
 ];
 function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
   if (isAdmin && developerModel && ALLOWED_DEV_MODELS.includes(developerModel)) {
