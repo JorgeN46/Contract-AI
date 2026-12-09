@@ -3294,7 +3294,7 @@ async function chamarIA(mensagemUsuario){
 
     var developerModel = window.forcedModel || null;
 
-    var resposta = await fetch('/api/chat', {
+   var resposta = await fetch('https://macrus-ai-server-production.up.railway.app/api/chat', {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
