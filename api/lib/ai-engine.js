@@ -2,24 +2,24 @@
 
 const MODEL_MATRIX = {
   free: {
-    padrao: 'google/gemini-3.8-flash', // Conversa leve (via OpenRouter)
-    leitura: 'meta-llama/llama-3.3-70b-instruct:free', // Leitura gratuita
+    padrao: 'google/gemini-3.8-flash',
+    leitura: 'meta-llama/llama-3.3-70b-instruct:free',
     refinamento: 'google/gemini-3.8-flash',
     premium: 'google/gemini-3.8-flash' 
   },
   essencial: {
     padrao: 'google/gemini-3.8-flash',
-    leitura: 'deepseek/deepseek-v4.1-flash-1017', // Leitura pesada e baratíssima [citation:13]
+    leitura: 'deepseek/deepseek-v4.1-flash-1017',
     refinamento: 'google/gemini-3.8-flash',
-    premium: 'z-ai/glm-5.3-flashx-legal' // Análise Jurídica especializada [citation:3]
+    premium: 'z-ai/glm-5.3-flashx-legal' 
   },
   profissional: {
     padrao: 'google/gemini-3.8-flash',
     leitura: 'deepseek/deepseek-v4.1-flash-1017', 
     refinamento: 'google/gemini-3.8-flash',
-    premium: 'anthropic/claude-opus-5-5', // Raciocínio complexo [citation:6]
-    juridico: 'z-ai/glm-5.3-flashx-legal', // Especialista [citation:3]
-    segunda_opiniao: 'moonshotai/kimi-k3.1-pro' // Verificação [citation:7]
+    premium: 'anthropic/claude-opus-5.5', // ✅ ID corrigido (ponto)
+    juridico: 'z-ai/glm-5.3-flashx-legal',
+    segunda_opiniao: 'moonshotai/kimi-k3.1-pro'
   }
 };
 
@@ -27,11 +27,11 @@ const ALLOWED_DEV_MODELS = [
   'google/gemini-3.8-flash',
   'deepseek/deepseek-v4.1-flash-1017',
   'z-ai/glm-5.3-flashx-legal',
-  'anthropic/claude-opus-5-5',
+  'anthropic/claude-opus-5.5', // ✅ ID corrigido
   'moonshotai/kimi-k3.1-pro',
-  'meta-llama/llama-3.3-70b-instruct:free'
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'openai/gpt-4o-mini' // (Opcional) Reintegrado para testes
 ];
-
 function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
   if (isAdmin && developerModel && ALLOWED_DEV_MODELS.includes(developerModel)) {
     return { modelo: developerModel, isForced: true };
