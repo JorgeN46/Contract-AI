@@ -139,11 +139,10 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
       messages.push({ role: msg.role === 'ai' ? 'assistant' : 'user', content: msg.content });
     });
 
-    // 👇 A MÁGICA ACONTECE AQUI 👇
+    // 👇 PROMPT FINAL 👇
     let promptFinal = "";
     
     if (fileText && fileText.trim().length > 0) {
-        // Força o texto inteiro (até 800k) para dentro do prompt
         promptFinal = `Você recebeu um documento. Leia o texto completo abaixo:\n\n${fileText.substring(0, 800000)}\n\nFim do documento.\n\nAgora, responda à instrução do usuário: ${message || "Analise o documento."}`;
     } else {
         promptFinal = message || "Por favor, analise o conteúdo enviado.";
@@ -151,6 +150,14 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
 
     let userContent = [{ type: 'text', text: promptFinal }];
     
+    // Se houver imagens, adiciona ao conteúdo
+    if (images && images.length > 0) {
+        images.forEach(imgUrl => userContent.push({ type: 'image_url', image_url: { url: imgUrl } }));
+    }
+
+    // 👇 ESTA LINHA ESTAVA FALTANDO: Adiciona o conteúdo do usuário ao histórico
+    messages.push({ role: 'user', content: userContent });
+
     // ==========================================
     // 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM
     // ==========================================
@@ -177,7 +184,6 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     try {
         const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
         
-        // Se a IA não gerou saída, não cobra créditos
         if (tokensInfo && tokensInfo.output === 0) {
             console.warn(`[Aviso] Modelo ${modeloEscolhido} não gerou saída. Tokens de entrada: ${tokensInfo.prompt}.`);
         } else if (tokensInfo) {
