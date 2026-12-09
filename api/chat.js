@@ -185,6 +185,14 @@ module.exports = async function handler(req, res) {
               modeloEscolhido 
           );
         }
+      // Dentro do try/catch da chamada da IA:
+const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
+
+if (tokensInfo && tokensInfo.output === 0) {
+    // Se a IA não gerou resposta, não cobra os créditos e loga o erro
+    console.warn(`[Aviso] Modelo ${modeloEscolhido} não gerou saída. Tokens de entrada: ${tokensInfo.prompt}.`);
+    // Opcional: registrar no banco para auditoria
+}
     } catch (apiError) {
         if (isForced) {
             res.write(`\n\n<ERROR_DEV_MODE>Falha no modelo forçado (${modeloEscolhido}): ${apiError.message}</ERROR_DEV_MODE>`);
