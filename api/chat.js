@@ -28,7 +28,8 @@ module.exports = async function handler(req, res) {
 
     const userId = user.id; 
     const { message, fileText, systemPrompt, mode, history, images, memory, developerModel, segundaOpiniao } = req.body;
-
+console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText.length : "VAZIO");
+    
     // 2. Validação Antecipada
     const mensagemValida = typeof message === 'string' && message.trim().length > 0;
     const arquivoValido = typeof fileText === 'string' && fileText.trim().length > 0;
