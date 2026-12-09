@@ -3294,25 +3294,56 @@ async function chamarIA(mensagemUsuario){
 
     var developerModel = window.forcedModel || null;
 
-   var resposta = await fetch('https://macrus-ai-server-production.up.railway.app/api/chat', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`
-      },
-      body: JSON.stringify({
-        message: mensagemUsuario,
-        fileText: textoArquivoExtraido,
-        systemPrompt: promptPersonalizado,
-        mode: modoAtual,
-        history: conversaAtual.slice(-10),
-        userId: localStorage.getItem('contractai_user_id'),
-        images: imagensAnexadas,
-        memory: JSON.parse(localStorage.getItem('contractai_memory') || '[]'),
-        developerModel: developerModel 
-      }),
-      signal: controllerResposta.signal
-    });
+    // ==========================================
+    // 👇 SISTEMA HÍBRIDO (VERCEL COM FALLBACK RAILWAY) 👇
+    // ==========================================
+    async function fazerChamada(url) {
+        return await fetch(url, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+                message: mensagemUsuario,
+                fileText: textoArquivoExtraido,
+                systemPrompt: promptPersonalizado,
+                mode: modoAtual,
+                history: conversaAtual.slice(-10),
+                userId: localStorage.getItem('contractai_user_id'),
+                images: imagensAnexadas,
+                memory: JSON.parse(localStorage.getItem('contractai_memory') || '[]'),
+                developerModel: developerModel 
+            }),
+            signal: controllerResposta.signal
+        });
+    }
+
+    let resposta;
+    
+    try {
+        // 1. Tenta a Vercel primeiro
+        console.log("🟢 Tentando Vercel...");
+        resposta = await fazerChamada('/api/chat');
+        
+        // Se a Vercel der erro de servidor (500) ou timeout (504), joga para o catch
+        if (resposta.status === 504 || resposta.status === 500) {
+            throw new Error("Vercel Timeout/Erro");
+        }
+    } catch (errVercel) {
+        // 2. Se a Vercel falhar, tenta o Railway
+        console.warn("⚠️ Vercel falhou ou demorou. Tentando Railway...", errVercel);
+        
+        // Substitua pela URL real do seu Railway (se for diferente)
+        const RAILWAY_URL = 'https://macrus-ai-server-production.up.railway.app/api/chat';
+        
+        try {
+            resposta = await fazerChamada(RAILWAY_URL);
+        } catch (errRailway) {
+            console.error("❌ Railway também falhou:", errRailway);
+            throw new Error("Nossos servidores estão um pouco sobrecarregados agora. Aguarde alguns segundos e tente novamente.");
+        }
+    }
 
     if (!resposta.ok) {
       if (resposta.status === 429) throw new Error("Calma aí! Aguarde um minuto.");
@@ -3320,6 +3351,7 @@ async function chamarIA(mensagemUsuario){
       let erroReal = await resposta.text();
       throw new Error(`Status ${resposta.status}: ${erroReal}`);
     }
+    // ==========================================
 
     btnSend.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:16px;height:16px;"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
     btnSend.style.background = '#ef4444';
@@ -3413,9 +3445,7 @@ async function chamarIA(mensagemUsuario){
         textoFinalLimpo = textoFinalLimpo.replace(matchImagemFinal[0], '');
     }
 
-    // ==========================================
-    // 👇 TRANSFORMA O PENSAMENTO EM UM BLOCO SANFONADO 👇
-    // ==========================================
+    // Transforma o pensamento em bloco sanfonado
     let htmlFinal = '';
     const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
     const matchPensamento = textoFinalLimpo.match(regexPensamento);
@@ -3436,7 +3466,6 @@ async function chamarIA(mensagemUsuario){
 
     var contentBoxFinal = divTemp.querySelector('.msg-ai-content');
     
-    // Se tiver imagem gerada, ela aparece no topo
     if (urlImagemGerada) {
         let htmlImagem = `
             <div style="margin: 16px 0; text-align: center;">
@@ -3474,9 +3503,7 @@ async function chamarIA(mensagemUsuario){
     textoArquivoExtraido = ""; 
     removerAnexo();
     
-    // ==========================================
     // CRIAÇÃO DOS BOTÕES DE AÇÃO
-    // ==========================================
     var actions = document.createElement('div');
     actions.className = 'msg-actions';
 
