@@ -2927,9 +2927,8 @@ let controllerResposta = null;
 function aoSelecionarArquivo(input){
   if(!input.files || input.files.length === 0) return;
 
-  // 👇 TRAVA DE SEGURANÇA: Se o PDF.js não carregou, avisa e para.
   if (typeof pdfjsLib === 'undefined') {
-      alert("⚠️ O leitor de PDF ainda está carregando. Aguarde 2 segundos e tente novamente.");
+      alert("⚠️ O leitor de PDF ainda está carregando. Aguarde 2 segundos.");
       input.value = '';
       return;
   }
@@ -2937,112 +2936,121 @@ function aoSelecionarArquivo(input){
   var files = Array.from(input.files);
   var numImages = files.filter(f => f.type.startsWith('image/')).length;
   
-  if (numImages > 0) {
-      isImageAttached = true;
-  }
+  if (numImages > 0) isImageAttached = true;
 
   if (imagensAnexadas.length + numImages > 10) {
-      alert("Limite excedido: você pode anexar no máximo 10 imagens por vez no chat.");
+      alert("Limite excedido: você pode anexar no máximo 10 imagens por vez.");
       input.value = '';
       return;
   }
 
   var nomes = files.map(f => f.name);
   var totalArquivos = files.length;
-
   arquivoAnexado = totalArquivos > 1 ? totalArquivos + ' arquivos anexados' : nomes[0];
   textoArquivoExtraido = ""; 
   
-  // ==========================================
-  // 👇 NOVO VISUAL DO CARD (Estilo ChatGPT) 👇
-  // ==========================================
+  // Atualiza o preview visual do anexo
   const container = document.getElementById('attachPreviewContainer');
   if (container) {
-      container.innerHTML = '';
-      container.style.display = 'flex';
-
-      let previewHTML = '';
-      // Se for imagem, mostra a miniatura. Se for PDF, mostra o ícone.
-      if (files[0].type.startsWith('image/')) {
-          const imageUrl = URL.createObjectURL(files[0]);
-          previewHTML = `<img src="${imageUrl}" alt="Preview">`;
-      } else {
-          previewHTML = `<span class="file-icon">${files[0].type === 'application/pdf' ? '📄' : '📝'}</span>`;
-      }
-
       container.innerHTML = `
           <div class="attach-card" title="${arquivoAnexado}">
-              ${previewHTML}
+              <span class="file-icon">⏳</span>
               <button class="attach-remove" onclick="removerAnexo()">×</button>
           </div>
       `;
+      container.style.display = 'flex';
   }
-  // ==========================================
 
   var promises = files.map(function(file) {
       return new Promise(function(resolve) {
+          // ==========================================
+          // 1. PROCESSAMENTO DE IMAGEM (OCR DIRETO)
+          // ==========================================
           if (file.type.startsWith('image/')) {
               var reader = new FileReader();
               reader.onload = function(e) {
                   var img = new Image();
                   img.onload = function() {
                       var canvas = document.createElement('canvas');
-                      var MAX_WIDTH = 1200;
-                      var MAX_HEIGHT = 1200;
-                      var width = img.width;
-                      var height = img.height;
+                      var MAX_WIDTH = 1200, MAX_HEIGHT = 1200;
+                      var width = img.width, height = img.height;
 
-                      if (width > height) {
-                        if (width > MAX_WIDTH) {
-                          height *= MAX_WIDTH / width;
-                          width = MAX_WIDTH;
-                        }
-                      } else {
-                        if (height > MAX_HEIGHT) {
-                          width *= MAX_HEIGHT / height;
-                          height = MAX_HEIGHT;
-                        }
-                      }
-                      canvas.width = width;
-                      canvas.height = height;
+                      if (width > height) { if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; } } 
+                      else { if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; } }
+                      
+                      canvas.width = width; canvas.height = height;
                       var ctx = canvas.getContext("2d");
                       ctx.drawImage(img, 0, 0, width, height);
                       
                       var dataUrl = canvas.toDataURL("image/jpeg", 0.7);
                       imagensAnexadas.push(dataUrl);
-                      resolve(`\n--- Imagem Anexada: ${file.name} ---`);
+
+                      // 👇 Roda o OCR na imagem para que a IA (mesmo as de texto) possa ler
+                      Tesseract.recognize(canvas, 'por')
+                        .then(({ data: { text } }) => {
+                            resolve(`\n--- Texto Extraído da Imagem (${file.name}) ---\n${text}`);
+                        }).catch(err => {
+                            console.error("Erro no OCR da imagem:", err);
+                            resolve(`\n--- Imagem Anexada: ${file.name} (Erro ao ler texto) ---`);
+                        });
                   };
                   img.src = e.target.result;
               };
               reader.readAsDataURL(file);
               
+          // ==========================================
+          // 2. PROCESSAMENTO DE PDF (TEXTO PURO + OCR DE RESERVA)
+          // ==========================================
           } else if (file.type === 'application/pdf') {
                var reader = new FileReader();
                reader.onload = function() {
-                   try {
-                       pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(function(pdf) {
-                           var pagePromises = [];
-                           for (var i = 1; i <= pdf.numPages; i++) {
-                               pagePromises.push(pdf.getPage(i).then(p => p.getTextContent()).then(t => t.items.map(s => s.str).join(' ')));
+                   pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(async function(pdf) {
+                       let fullText = "";
+                       let isScanned = true; // Assumimos que é escaneado até provar o contrário
+
+                       // Tenta extrair texto normal
+                       for (let i = 1; i <= pdf.numPages; i++) {
+                           const page = await pdf.getPage(i);
+                           const textContent = await page.getTextContent();
+                           const pageText = textContent.items.map(s => s.str).join(' ').trim();
+                           
+                           // Se tiver mais de 20 caracteres, não é escaneado
+                           if (pageText.length > 20) isScanned = false;
+                           
+                           fullText += `\n--- ${file.name} - Pág ${i+1} ---\n${pageText.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ')}`;
+                       }
+
+                       // 👇 SE FOR ESCANEADO, RODA OCR EM CADA PÁGINA
+                       if (isScanned || fullText.replace(/---.*---/g, '').trim().length < 50) {
+                           console.log("PDF parece ser escaneado. Iniciando OCR...");
+                           fullText = `\n--- ${file.name} (PDF Escaneado - Transcrito via OCR) ---\n`;
+                           
+                           for (let i = 1; i <= Math.min(pdf.numPages, 20); i++) { // Limita a 20 pág. para não travar
+                               const page = await pdf.getPage(i);
+                               const viewport = page.getViewport({ scale: 2.0 });
+                               const canvas = document.createElement('canvas');
+                               const context = canvas.getContext('2d');
+                               canvas.height = viewport.height;
+                               canvas.width = viewport.width;
+
+                               await page.render({ canvasContext: context, viewport: viewport }).promise;
+                               const { data: { text } } = await Tesseract.recognize(canvas, 'por');
+                               fullText += `\n--- Página ${i} ---\n${text}`;
                            }
-                           Promise.all(pagePromises).then(texts => {
-                               var fullText = texts.map((t, i) => `\n--- ${file.name} - Página ${i+1} ---\n${t.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim()}`).join('\n');
-                               resolve(fullText);
-                           }).catch(err => {
-                               console.error("Erro ao extrair texto:", err);
-                               resolve(`\n--- ${file.name} ---\n(Erro ao ler o texto deste PDF)`);
-                           });
-                       }).catch(err => {
-                           console.error("Erro ao abrir PDF:", err);
-                           resolve(`\n--- ${file.name} ---\n(PDF inválido ou protegido por senha)`);
-                       });
-                   } catch(err) {
-                       resolve(`\n--- ${file.name} ---\n(Falha ao processar arquivo)`);
-                   }
+                       }
+
+                       resolve(fullText);
+                   }).catch(err => {
+                       resolve(`\n--- ${file.name} ---\n(PDF inválido ou protegido)`);
+                   });
                };
                reader.readAsArrayBuffer(file);
+
+          // ==========================================
+          // 3. OUTROS ARQUIVOS (WORD, TXT)
+          // ==========================================
           } else {
-              resolve(`\n--- ${file.name} ---\n(Arquivo pronto)`);
+              resolve(`\n--- ${file.name} ---\n(Arquivo processado)`);
           }
       });
   });
@@ -3050,26 +3058,20 @@ function aoSelecionarArquivo(input){
   Promise.all(promises).then(function(texts) {
       textoArquivoExtraido = texts.join('\n\n');
       
-      // Aviso de custo estimado baseado no backend (1 crédito = 1000 tokens)
-      let tamanho = textoArquivoExtraido.length;
-      let tokensEstimados = Math.ceil(tamanho / 4);
-      let custoEstimadoBase = Math.max(2, Math.ceil(tokensEstimados / 1000)); 
-      
-      let faixa = "Padrão";
-      if (tamanho > 150000) { 
-          faixa = "Avançada"; 
-      } else if (tamanho > 50000) { 
-          faixa = "Extensa"; 
-      }
-      
-      // Atualiza o título do card para mostrar o custo estimado
-      const card = document.querySelector('.attach-card');
-      if (card) {
-          card.title = `${arquivoAnexado} (Pronto - ~${custoEstimadoBase} créditos base)`;
+      // Atualiza o card visual para "Pronto"
+      if (container) {
+          let previewHTML = files[0].type.startsWith('image/') ? `<img src="${imagensAnexadas[imagensAnexadas.length-1]}" alt="Preview">` : `<span class="file-icon">📄</span>`;
+          container.innerHTML = `
+              <div class="attach-card" title="${arquivoAnexado}">
+                  ${previewHTML}
+                  <button class="attach-remove" onclick="removerAnexo()">×</button>
+              </div>
+          `;
       }
   });
+  
   input.value = '';
-  } 
+}
 function removerAnexo(){
   arquivoAnexado = null;
   textoArquivoExtraido = ""; 
