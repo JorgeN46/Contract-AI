@@ -24,9 +24,9 @@ module.exports = async function handler(req, res) {
 
     const token = authHeader.split(' ')[1];
     const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-    const userId = user.id; 
     if (authError || !user) return res.status(401).json({ error: 'Sessão expirada.' });
 
+    const userId = user.id; 
     const { message, fileText, systemPrompt, mode, history, images, memory, developerModel, segundaOpiniao } = req.body;
 
     // 2. Validação Antecipada
@@ -65,7 +65,6 @@ module.exports = async function handler(req, res) {
     const planoUsuario = profile?.plan || 'free';
     const isAdmin = profile?.role === 'admin' || profile?.is_admin === true || user.email === 'jmf821507@gmail.com';
     
-    // Se for segunda opinião e o plano for Pro, força o modelo Kimi
     let modeloEscolhido, isForced;
     if (segundaOpiniao && planoUsuario === 'profissional') {
         modeloEscolhido = 'moonshotai/kimi-k3.1-pro';
@@ -171,28 +170,26 @@ module.exports = async function handler(req, res) {
         }
     }
 
-    // 9. Chamada da IA e Registro
+    // ==========================================
+    // 9. Chamada da IA (Única e Correta)
+    // ==========================================
     try {
         const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
-        if (tokensInfo) {
-          await registrarUsoTokens(
-              supabaseAdmin, 
-              userId, 
-              tokensInfo, 
-              custoEstimado, 
-              profile, 
-              images ? images.length : 0, 
-              modeloEscolhido 
-          );
+        
+        // Se a IA não gerou saída, não cobra créditos
+        if (tokensInfo && tokensInfo.output === 0) {
+            console.warn(`[Aviso] Modelo ${modeloEscolhido} não gerou saída. Tokens de entrada: ${tokensInfo.prompt}.`);
+        } else if (tokensInfo) {
+            await registrarUsoTokens(
+                supabaseAdmin, 
+                userId, 
+                tokensInfo, 
+                custoEstimado, 
+                profile, 
+                images ? images.length : 0, 
+                modeloEscolhido 
+            );
         }
-      // Dentro do try/catch da chamada da IA:
-const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
-
-if (tokensInfo && tokensInfo.output === 0) {
-    // Se a IA não gerou resposta, não cobra os créditos e loga o erro
-    console.warn(`[Aviso] Modelo ${modeloEscolhido} não gerou saída. Tokens de entrada: ${tokensInfo.prompt}.`);
-    // Opcional: registrar no banco para auditoria
-}
     } catch (apiError) {
         if (isForced) {
             res.write(`\n\n<ERROR_DEV_MODE>Falha no modelo forçado (${modeloEscolhido}): ${apiError.message}</ERROR_DEV_MODE>`);
@@ -212,7 +209,8 @@ if (tokensInfo && tokensInfo.output === 0) {
 module.exports.config = {
   api: {
     bodyParser: {
-      sizeLimit: '10mb', // Aumenta o limite para aceitar imagens grandes
+      sizeLimit: '10mb',
     },
   },
+  maxDuration: 60,
 };
