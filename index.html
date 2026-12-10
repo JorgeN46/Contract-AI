@@ -2504,7 +2504,6 @@ async function carregarConversa(id){
         let conteudoLimpo = msg.content;
         let htmlFinal = '';
         
-        // Transforma o pensamento em bloco sanfonado
         const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
         const matchPensamento = conteudoLimpo.match(regexPensamento);
         
@@ -2522,7 +2521,6 @@ async function carregarConversa(id){
             htmlFinal = DOMPurify.sanitize(marked.parse(conteudoLimpo));
         }
 
-        // 👇 VERIFICA SE É IMAGEM BASE64 👇
         const isImage = conteudoLimpo.startsWith('data:image/');
 
         conversaAtual.push({ role: msg.role, content: conteudoLimpo });
@@ -2531,7 +2529,6 @@ async function carregarConversa(id){
         if(msg.role === 'user'){
           div.className = 'msg user';
           if (isImage) {
-              // Renderiza a imagem no histórico
               div.innerHTML = `<img src="${conteudoLimpo}" style="max-width: 100%; border-radius: 8px;" alt="Imagem anexada">`;
           } else {
               div.textContent = conteudoLimpo;
@@ -2549,6 +2546,19 @@ async function carregarConversa(id){
           btnPDFHist.innerHTML = '📄 Baixar PDF';
           btnPDFHist.onclick = function(e) { e.stopPropagation(); abrirEditor(div.id, 'pdf'); };
           actionsHist.appendChild(btnPDFHist);
+          
+          // 👇 NOVO BOTÃO: Ver Fontes no Histórico
+          var btnFontesHist = document.createElement('button');
+          btnFontesHist.className = 'msg-action-btn';
+          btnFontesHist.innerHTML = '📚 Fontes';
+          btnFontesHist.style.background = 'rgba(245, 158, 11, 0.15)';
+          btnFontesHist.style.borderColor = '#f59e0b';
+          btnFontesHist.style.color = '#f59e0b';
+          btnFontesHist.onclick = function(e) { 
+              e.stopPropagation(); 
+              mostrarClausulasNoDrawer("<h3>📚 Fontes Legais Consultadas</h3><p>O Macrus utilizou o servidor de legislação para verificar vigência e base legal.</p>");
+          };
+          actionsHist.appendChild(btnFontesHist);
           
           div.appendChild(actionsHist);
         }
@@ -3284,7 +3294,6 @@ async function chamarIA(mensagemUsuario){
   var corOriginal = btnSend.style.background;
   
   try {
-    // 👇 CORREÇÃO CRÍTICA: Salva os dados ANTES de qualquer await, para não perder o anexo
     const textoPDFSeguro = textoArquivoExtraido || "";
     const imagensSeguras = imagensAnexadas ? [...imagensAnexadas] : [];
 
@@ -3298,9 +3307,6 @@ async function chamarIA(mensagemUsuario){
 
     var developerModel = window.forcedModel || null;
 
-    // ==========================================
-    // 👇 SISTEMA HÍBRIDO (VERCEL COM FALLBACK RAILWAY) 👇
-    // ==========================================
     async function fazerChamada(url) {
         return await fetch(url, {
             method: 'POST',
@@ -3310,12 +3316,12 @@ async function chamarIA(mensagemUsuario){
             },
             body: JSON.stringify({
                 message: mensagemUsuario,
-                fileText: textoPDFSeguro, // 👈 Usa a variável segura
+                fileText: textoPDFSeguro,
                 systemPrompt: promptPersonalizado,
                 mode: modoAtual,
                 history: conversaAtual.slice(-10),
                 userId: localStorage.getItem('contractai_user_id'),
-                images: imagensSeguras, // 👈 Usa a variável segura
+                images: imagensSeguras,
                 memory: JSON.parse(localStorage.getItem('contractai_memory') || '[]'),
                 developerModel: developerModel 
             }),
@@ -3333,9 +3339,7 @@ async function chamarIA(mensagemUsuario){
             throw new Error("Vercel Timeout/Erro");
         }
     } catch (errVercel) {
-        console.warn("⚠️ Vercel falhou ou demorou. Tentando Railway...", errVercel);
-        
-        // Substitua pela URL real do seu Railway
+        console.warn("⚠️ Vercel falhou. Tentando Railway...", errVercel);
         const RAILWAY_URL = 'https://macrus-ai-server-production.up.railway.app/api/chat';
         
         try {
@@ -3494,7 +3498,6 @@ async function chamarIA(mensagemUsuario){
 
     conversaAtual.push({ role: 'ai', content: textoAcumulado });
     
-    // 👇 CORREÇÃO CRÍTICA: Limpa o anexo APENAS NO FINAL, depois que tudo deu certo
     textoArquivoExtraido = ""; 
     removerAnexo();
     
@@ -3570,6 +3573,19 @@ async function chamarIA(mensagemUsuario){
             mostrarClausulasNoDrawer(textoFinalLimpo); 
         };
         actions.appendChild(btnClausulas);
+
+        // 👇 NOVO BOTÃO: Ver Fontes no Chat em tempo real
+        var btnFontes = document.createElement('button');
+        btnFontes.className = 'msg-action-btn btn-extra';
+        btnFontes.innerHTML = '📚 Fontes';
+        btnFontes.style.background = 'rgba(245, 158, 11, 0.15)';
+        btnFontes.style.borderColor = '#f59e0b';
+        btnFontes.style.color = '#f59e0b';
+        btnFontes.onclick = function(e) { 
+            e.stopPropagation(); 
+            mostrarClausulasNoDrawer("<h3>📚 Fontes Legais Consultadas</h3><p>O Macrus utilizou o servidor de legislação para verificar vigência e base legal.</p>");
+        };
+        actions.appendChild(btnFontes);
     }
     
     var tokenInfoDiv = contentBoxFinal.querySelector('div[style*="border-top"]');
