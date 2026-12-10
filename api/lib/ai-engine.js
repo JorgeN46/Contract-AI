@@ -1,5 +1,8 @@
 // api/lib/ai-engine.js
 
+// ==========================================
+// 🗺️ MATRIZ DE MODELOS POR PLANO
+// ==========================================
 const MODEL_MATRIX = {
   free: {
     padrao: 'google/gemini-3.8-flash',
@@ -32,6 +35,7 @@ const ALLOWED_DEV_MODELS = [
   'meta-llama/llama-3.3-70b-instruct:free',
   'openai/gpt-4o-mini' 
 ];
+
 function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
   if (isAdmin && developerModel && ALLOWED_DEV_MODELS.includes(developerModel)) {
     return { modelo: developerModel, isForced: true };
@@ -46,7 +50,9 @@ function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
   return { modelo: modeloEscolhido, isForced: false };
 }
 
-// A função de stream (chamarModeloIA) continua a mesma, pois a OpenRouter usa o formato OpenAI.
+// ==========================================
+// 🔌 CONEXÃO COM A OPENROUTER (TEXTO + IMAGENS)
+// ==========================================
 async function executarStream(modelo, messages, systemInstruction, res) {
   const url = 'https://openrouter.ai/api/v1/chat/completions';
   const headers = {
@@ -56,6 +62,8 @@ async function executarStream(modelo, messages, systemInstruction, res) {
     'X-Title': 'Macrus'
   };
 
+  // A OpenRouter aceita o formato padrão da OpenAI. 
+  // Se 'messages' contiver imagens (array de objetos), ela processa nativamente.
   const body = JSON.stringify({
     model: modelo,
     messages: [{ role: 'system', content: systemInstruction }, ...messages],
@@ -65,7 +73,11 @@ async function executarStream(modelo, messages, systemInstruction, res) {
   });
 
   const response = await fetch(url, { method: 'POST', headers, body });
-  if (!response.ok) throw new Error(JSON.stringify(await response.json()));
+  
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error?.message || JSON.stringify(errorData));
+  }
 
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Transfer-Encoding', 'chunked');
@@ -79,6 +91,7 @@ async function executarStream(modelo, messages, systemInstruction, res) {
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
+    
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split('\n');
     buffer = lines.pop();
@@ -87,12 +100,22 @@ async function executarStream(modelo, messages, systemInstruction, res) {
       if (line.startsWith('data: ')) {
         const dataStr = line.replace('data: ', '').trim();
         if (dataStr === '[DONE]') continue;
+        
         try {
           const data = JSON.parse(dataStr);
           const text = data.choices?.[0]?.delta?.content;
           if (text) res.write(text);
-          if (data.usage) tokensInfo = { prompt: data.usage.prompt_tokens || 0, output: data.usage.completion_tokens || 0 };
-        } catch (e) {}
+          
+          // Captura o uso de tokens no último chunk
+          if (data.usage) {
+            tokensInfo = { 
+                prompt: data.usage.prompt_tokens || 0, 
+                output: data.usage.completion_tokens || 0 
+            };
+          }
+        } catch (e) {
+          console.warn("Erro ao processar chunk SSE:", e);
+        }
       }
     }
   }
@@ -107,16 +130,19 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res) {
     return await executarStream(modelo, messages, systemInstruction, res);
   } catch (error) {
     console.error(`[Erro API] Falha no modelo principal (${modelo}):`, error.message);
+    
+    // Se a resposta já começou a ser enviada para o navegador, não podemos fazer fallback
     if (res.headersSent) throw error;
 
-    // Fallback seguro: se o modelo principal falhar, usa o Gemini Flash via OpenRouter
+    // Fallback seguro: se o modelo principal falhar antes de enviar dados, usa o Gemini Flash
     const fallbackModel = 'google/gemini-3.8-flash';
     if (modelo !== fallbackModel) {
       console.log(`[Fallback] Tentando modelo de reserva: ${fallbackModel}`);
       try {
         return await executarStream(fallbackModel, messages, systemInstruction, res);
       } catch (fallbackError) {
-        throw new Error("Todos os modelos de IA estão indisponíveis no momento.");
+        console.error(`[Erro Fallback] O modelo reserva também falhou:`, fallbackError.message);
+        throw new Error("Todos os modelos de IA estão indisponíveis no momento. Tente novamente mais tarde.");
       }
     }
     throw error;
@@ -124,16 +150,11 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res) {
 }
 
 // ==========================================
-// 👇 NOVA FUNÇÃO: GERAÇÃO DE IMAGEM VIA OPENROUTER 👇
+// 🎨 GERAÇÃO DE IMAGEM VIA OPENROUTER
 // ==========================================
 async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
-    // Usamos a API dedicada de imagens da OpenRouter
     const url = 'https://openrouter.ai/api/v1/images/generations';
-    
-    // Modelo Seedream 4.5: excelente qualidade e preço fixo (~$0.04/imagem) [citation:9]
     const model = 'bytedance-seed/seedream-4.5'; 
-    
-    // Ajusta a quantidade de imagens (1 ou 2) baseada no modo
     const numImages = modo === 'qualidade' ? 2 : 1; 
 
     const promptMelhorado = `Gere uma imagem de alta qualidade, estilo profissional. Descrição: ${promptTexto}`;
@@ -151,7 +172,7 @@ async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
                 model: model,
                 prompt: promptMelhorado,
                 n: numImages,
-                size: "1024x1024" // Tamanho padrão seguro
+                size: "1024x1024"
             })
         });
 
@@ -165,11 +186,8 @@ async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.setHeader('Transfer-Encoding', 'chunked');
 
-        // A OpenRouter retorna uma URL para a imagem gerada (ou base64, dependendo do modelo)
         if (data.data && data.data.length > 0) {
             const imagemUrl = data.data[0].url || data.data[0].b64_json;
-            
-            // Se for b64_json, transformamos em Data URL
             const urlFinal = imagemUrl.startsWith('http') ? imagemUrl : `data:image/png;base64,${imagemUrl}`;
             
             res.write(`<MODEL_USED>${model}</MODEL_USED>`);
