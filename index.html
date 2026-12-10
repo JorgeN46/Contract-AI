@@ -1917,7 +1917,7 @@ Câmera
     </div>
     
     <!-- Link do Stripe Mantido -->
-    <button class="btn btn-primary" style="width:100%; padding:14px; font-size:15px; font-weight:600;" onclick="window.open('https://buy.stripe.com/test_fZucN6e43gCM07W3ytbAs04', '_blank')">Assinar Essencial por R$ 59,90/mês</button>
+  <button class="btn btn-primary" onclick="irParaCheckout('https://buy.stripe.com/test_fZucN6e43gCM07W3ytbAs04', '_blank')">Assinar por R$ 59,90/mês</button>
   </div>
 
   <!-- Plano Profissional -->
@@ -1937,7 +1937,7 @@ Câmera
     </div>
     
     <!-- Link do Stripe Mantido -->
-    <button class="btn btn-ghost" style="width:100%; padding:14px; font-size:15px; font-weight:600; border-color: #4fd1c5; color: #4fd1c5;" onclick="window.open('https://buy.stripe.com/test_cNi9AU0dd4U4aMA4CxbAs03', '_blank')">Assinar Profissional por R$ 119,90/mês</button>
+    <button class="btn btn-ghost" onclick="irParaCheckout('https://buy.stripe.com/test_cNi9AU0dd4U4aMA4CxbAs03', '_blank')">Assinar por R$ 119,90/mês</button>
   </div>
 
   <p class="muted" style="text-align:center; font-size:12px; margin-top:24px;">Pagamento processado com segurança via Stripe.<br>Você pode cancelar a qualquer momento.</p>
@@ -5415,6 +5415,31 @@ function abrirPensamento(texto) {
 function fecharPensamento() {
     document.getElementById('thinkingModalOverlay').classList.remove('open');
     document.getElementById('thinkingModal').classList.remove('open');
+}
+async function irParaCheckout(priceId) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return alert("Faça login para assinar.");
+
+    try {
+        // 👇 Aqui o frontend chama o Backend (api/checkout.js) da Vercel
+        const res = await fetch('/api/checkout', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session.access_token}` 
+            },
+            body: JSON.stringify({ priceId: priceId })
+        });
+        
+        const data = await res.json();
+        if (data.url) {
+            window.location.href = data.url; // Redireciona para a tela de pagamento do Stripe
+        } else {
+            alert("Erro ao gerar pagamento: " + data.error);
+        }
+    } catch (e) {
+        alert("Erro de conexão.");
+    }
 }
 </script>
 <!-- Menu de Contexto do Histórico -->
