@@ -3671,7 +3671,7 @@ function enviarMensagem(){
       if(welcome) welcome.style.display = 'none';
 
       var prompt = texto ? texto : "Analise esta imagem e resolva o que for pedido.";
-      chamarIA(prompt); // 👈 Removi o removerAnexo() daqui!
+      chamarIA(prompt); // ✅ Correto: Anexo não é removido aqui
   } 
   else if (arquivoAnexado) {
       var nome = arquivoAnexado;
@@ -3686,7 +3686,9 @@ function enviarMensagem(){
       if(welcome) welcome.style.display = 'none';
 
       if(texto) {
-          chamarIA("Instrução: " + texto); // 👈 Removi o removerAnexo() daqui!
+          // ✅ Correto: Envia o texto da instrução. 
+          // O 'fileText' já está armazenado na variável global 'textoArquivoExtraido'
+          chamarIA("Instrução: " + texto); 
       } else {
           setTimeout(function(){
               var origem = isDriveFile ? " (do Google Drive)" : "";
