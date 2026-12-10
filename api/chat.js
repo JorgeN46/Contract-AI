@@ -39,15 +39,30 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
       return res.status(400).json({ error: 'Mensagem vazia' });
     }
 
-    // 3. Rate Limiting
-    const limitKey = userId;
-    const now = Date.now();
-    if (!requestCache.has(limitKey)) requestCache.set(limitKey, []);
-    const timestamps = requestCache.get(limitKey).filter(t => now - t < 60000);
-    if (timestamps.length >= 15) return res.status(429).json({ error: 'Aguarde um minuto.' });
-    timestamps.push(now);
-    requestCache.set(limitKey, timestamps);
+        // 3. Rate Limiting (Blindado com Banco de Dados)
+    try {
+        const now = new Date();
+        const oneMinuteAgo = new Date(now.getTime() - 60000);
 
+        // Conta quantas mensagens o usuário mandou no último minuto
+        const { count, error: rateError } = await supabaseAdmin
+            .from('rate_limits')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', userId)
+            .gte('created_at', oneMinuteAgo.toISOString());
+
+        if (rateError) throw rateError;
+
+        if (count >= 15) {
+            return res.status(429).json({ error: 'Calma aí! Você atingiu o limite de 15 mensagens por minuto. Aguarde um pouco.' });
+        }
+
+        // Registra a nova tentativa de mensagem
+        await supabaseAdmin.from('rate_limits').insert([{ user_id: userId }]);
+
+    } catch (err) {
+        console.error("Erro no Rate Limit:", err);
+    }
     // 4. Verificação de Créditos
     const { profile, custoEstimado, error } = await verificarEDebitarCreditos(supabaseAdmin, userId, fileText, images);
     if (error) return res.status(403).json({ error });
