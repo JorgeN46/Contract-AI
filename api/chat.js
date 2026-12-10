@@ -76,7 +76,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
         isForced = decisao.isForced;
     }
 
-    // ==========================================
+        // ==========================================
     // 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG)
     // ==========================================
     const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
@@ -118,8 +118,12 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
             });
 
             if (leisUnicas.length > 0) {
-                const textoLeis = leisUnicas.map(l => `${l.norma} - ${l.citacao}: "${l.texto}"`).join('\n\n');
-                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use OBRIGATORIAMENTE essas leis para basear sua análise e cite os artigos):\n${textoLeis}`;
+                // 👇 NOVA FORMATAÇÃO: Envia como "FONTE OFICIAL" para a IA citar com precisão
+                const textoLeis = leisUnicas.map(l => 
+                    `[FONTE OFICIAL]\nNorma: ${l.norma}\nArtigo: ${l.citacao}\nTexto: "${l.texto}"\n`
+                ).join('\n');
+                
+                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use estas fontes para fundamentar sua resposta):\n${textoLeis}`;
             }
         } catch (err) {
             console.error("❌ Falha ao buscar leis:", err);
