@@ -91,7 +91,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
         isForced = decisao.isForced;
     }
 
-        // ==========================================
+     // ==========================================
     // 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG)
     // ==========================================
     const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
@@ -113,12 +113,16 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                 }
             }
 
+            // Faz as buscas no Railway
             const promessasLeis = trechosParaBuscar.map(trecho => buscarLeisRelevantes(trecho));
             const resultadosLeis = await Promise.all(promessasLeis);
 
             let todasAsLeis = [];
             resultadosLeis.forEach(leis => {
-                if (leis && leis.length > 0) todasAsLeis = todasAsLeis.concat(leis);
+                // 👇 TRAVA DE SEGURANÇA: Garante que só adiciona se for um array válido
+                if (leis && Array.isArray(leis) && leis.length > 0) {
+                    todasAsLeis = todasAsLeis.concat(leis);
+                }
             });
 
             const leisUnicas = [];
@@ -133,15 +137,21 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
             });
 
             if (leisUnicas.length > 0) {
-                // 👇 NOVA FORMATAÇÃO: Envia como "FONTE OFICIAL" para a IA citar com precisão
                 const textoLeis = leisUnicas.map(l => 
                     `[FONTE OFICIAL]\nNorma: ${l.norma}\nArtigo: ${l.citacao}\nTexto: "${l.texto}"\n`
                 ).join('\n');
                 
                 basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use estas fontes para fundamentar sua resposta):\n${textoLeis}`;
+                console.log(`✅ ${leisUnicas.length} leis injetadas no prompt.`);
+            } else {
+                // 👇 AVISO EXPLÍCITO PARA A IA: Se não achar lei, avisa a IA que o contexto está vazio!
+                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE: [Nenhuma lei específica foi encontrada no banco de dados para este documento. Informe ao usuário que esta análise é apenas comercial e não possui base legal específica citada].`;
+                console.log("⚠️ Nenhuma lei encontrada. Aviso injetado no prompt.");
             }
         } catch (err) {
             console.error("❌ Falha ao buscar leis:", err);
+            // Se o Railway estiver offline, avisa a IA
+            basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE: [O sistema de busca de leis está temporariamente indisponível. Faça a análise comercial sem citar leis].`;
         }
     }
 
