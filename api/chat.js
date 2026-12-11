@@ -91,7 +91,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
         isForced = decisao.isForced;
     }
 
-     // ==========================================
+        // ==========================================
     // 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG)
     // ==========================================
     const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
@@ -113,13 +113,11 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                 }
             }
 
-            // Faz as buscas no Railway
             const promessasLeis = trechosParaBuscar.map(trecho => buscarLeisRelevantes(trecho));
             const resultadosLeis = await Promise.all(promessasLeis);
 
             let todasAsLeis = [];
             resultadosLeis.forEach(leis => {
-                // 👇 TRAVA DE SEGURANÇA: Garante que só adiciona se for um array válido
                 if (leis && Array.isArray(leis) && leis.length > 0) {
                     todasAsLeis = todasAsLeis.concat(leis);
                 }
@@ -144,17 +142,14 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                 basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use estas fontes para fundamentar sua resposta):\n${textoLeis}`;
                 console.log(`✅ ${leisUnicas.length} leis injetadas no prompt.`);
             } else {
-                // 👇 AVISO EXPLÍCITO PARA A IA: Se não achar lei, avisa a IA que o contexto está vazio!
                 basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE: [Nenhuma lei específica foi encontrada no banco de dados para este documento. Informe ao usuário que esta análise é apenas comercial e não possui base legal específica citada].`;
                 console.log("⚠️ Nenhuma lei encontrada. Aviso injetado no prompt.");
             }
         } catch (err) {
             console.error("❌ Falha ao buscar leis:", err);
-            // Se o Railway estiver offline, avisa a IA
             basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE: [O sistema de busca de leis está temporariamente indisponível. Faça a análise comercial sem citar leis].`;
         }
     }
-
        // 8. Montagem do Conteúdo Final
     let memoriaTexto = (memory && Array.isArray(memory) && memory.length > 0) ? "\n\nO que você já sabe sobre este usuário: " + memory.join(", ") + "." : "";
     let avisoPlano = (planoUsuario === 'free') ? "\n\nAVISO DO SISTEMA: O usuário está no plano gratuito." : "";
