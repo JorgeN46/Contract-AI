@@ -2017,7 +2017,7 @@ function adicionarMensagemIA(texto) {
   var btnNotion = document.createElement('button');
   btnNotion.className = 'msg-action-btn btn-extra';
   btnNotion.innerHTML = ICONES_MACRUS.notion + ' Enviar p/ Notion';
-  btnNotion.onclick = function(e){ e.stopPropagation(); exportarParaNotion(div.id); };
+  btnNotion.onclick = function(e){ e.stopPropagation(); exportarParaNotion(this); };
   actions.appendChild(btnNotion);
 
   var btnCanva = document.createElement('button');
