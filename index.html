@@ -1076,6 +1076,11 @@ p.lead{font-size:18px;color:rgba(255,255,255,.7);margin-top:20px;max-width:640px
     background: rgba(79, 141, 255, 0.3);
     border-color: #4f8dff;
 }
+.msg.ai a {
+    color: #7db4ff !important;
+    text-decoration: underline !important;
+    font-weight: 600;
+}
 </style>
 <!-- Bibliotecas Essenciais -->
 <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.min.js"></script>
@@ -3304,7 +3309,6 @@ async function chamarIA(mensagemUsuario){
     const accessToken = sessionData?.session?.access_token || '';
 
     controllerResposta = new AbortController();
-
     var developerModel = window.forcedModel || null;
 
     async function fazerChamada(url) {
@@ -3330,22 +3334,16 @@ async function chamarIA(mensagemUsuario){
     }
 
     let resposta;
-    
     try {
         console.log("🟢 Tentando Vercel...");
         resposta = await fazerChamada('/api/chat');
-        
-        if (resposta.status === 504 || resposta.status === 500) {
-            throw new Error("Vercel Timeout/Erro");
-        }
+        if (resposta.status === 504 || resposta.status === 500) throw new Error("Vercel Timeout/Erro");
     } catch (errVercel) {
         console.warn("⚠️ Vercel falhou. Tentando Railway...", errVercel);
         const RAILWAY_URL = 'https://macrus-ai-server-production.up.railway.app/api/chat';
-        
         try {
             resposta = await fazerChamada(RAILWAY_URL);
         } catch (errRailway) {
-            console.error("❌ Railway também falhou:", errRailway);
             throw new Error("Nossos servidores estão um pouco sobrecarregados agora. Aguarde alguns segundos e tente novamente.");
         }
     }
@@ -3359,10 +3357,7 @@ async function chamarIA(mensagemUsuario){
 
     btnSend.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:16px;height:16px;"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
     btnSend.style.background = '#ef4444';
-    btnSend.onclick = function(e) { 
-      e.stopPropagation(); 
-      controllerResposta.abort(); 
-    };
+    btnSend.onclick = function(e) { e.stopPropagation(); controllerResposta.abort(); };
 
     var textoAcumulado = "";
     let dadosTokens = null;
@@ -3373,52 +3368,36 @@ async function chamarIA(mensagemUsuario){
     const decoder = new TextDecoder();
 
     while (true) {
-      try {
-        const { done, value } = await reader.read();
-        if (done) break;
-        
-        const chunk = decoder.decode(value);
-        textoAcumulado += chunk;
-        
-        var contentBox = divTemp.querySelector('.msg-ai-content');
-        let textoLimpo = textoAcumulado;
-        
-        const matchTokens = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
-        if (matchTokens) {
-            try { dadosTokens = JSON.parse(matchTokens[1]); } catch(e){}
-            textoLimpo = textoLimpo.replace(matchTokens[0], '');
-        }
-
-        const matchModelo = textoLimpo.match(/<MODEL_USED>(.*?)<\/MODEL_USED>/);
-        if (matchModelo) {
-            modeloUsadoReal = matchModelo[1];
-            textoLimpo = textoLimpo.replace(matchModelo[0], '');
-        }
-
-        const matchErroDev = textoLimpo.match(/<ERROR_DEV_MODE>(.*?)<\/ERROR_DEV_MODE>/s);
-        if (matchErroDev) {
-            throw new Error(matchErroDev[1]);
-        }
-
-        const matchImagem = textoLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
-        if (matchImagem) {
-            urlImagemGerada = matchImagem[1];
-            textoLimpo = textoLimpo.replace(matchImagem[0], '');
-        }
-
-        let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
-
-        contentBox.innerHTML = DOMPurify.sanitize(marked.parse(textoParaRenderizar)) + '<span style="color:#7db4ff;">▍</span>';
-        criarParticulas(divTemp); 
-        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-
-      } catch (erroLeitura) {
-        if (erroLeitura.name === 'AbortError') {
-            textoAcumulado += "\n\n*(Geração interrompida pelo usuário)*";
-            break;
-        }
-        throw erroLeitura;
+      const { done, value } = await reader.read();
+      if (done) break;
+      
+      const chunk = decoder.decode(value);
+      textoAcumulado += chunk;
+      
+      var contentBox = divTemp.querySelector('.msg-ai-content');
+      let textoLimpo = textoAcumulado;
+      
+      const matchTokens = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
+      if (matchTokens) {
+          try { dadosTokens = JSON.parse(matchTokens[1]); } catch(e){}
+          textoLimpo = textoLimpo.replace(matchTokens[0], '');
       }
+
+      const matchModelo = textoLimpo.match(/<MODEL_USED>(.*?)<\/MODEL_USED>/);
+      if (matchModelo) { modeloUsadoReal = matchModelo[1]; textoLimpo = textoLimpo.replace(matchModelo[0], ''); }
+
+      const matchImagem = textoLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
+      if (matchImagem) { urlImagemGerada = matchImagem[1]; textoLimpo = textoLimpo.replace(matchImagem[0], ''); }
+
+      let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
+      
+      let htmlRenderizado = DOMPurify.sanitize(marked.parse(textoParaRenderizar));
+      // 👇 Transforma links em clicáveis
+      htmlRenderizado = htmlRenderizado.replace(/<a href="(.*?)"/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color: #7db4ff; text-decoration: underline;"');
+
+      contentBox.innerHTML = htmlRenderizado + '<span style="color:#7db4ff;">▍</span>';
+      criarParticulas(divTemp); 
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
 
     btnSend.innerHTML = svgEnviarOriginal;
@@ -3426,22 +3405,15 @@ async function chamarIA(mensagemUsuario){
     btnSend.onclick = function() { enviarMensagem(); };
 
     divTemp.id = 'msg-ai-' + Date.now();
-
     let textoFinalLimpo = textoAcumulado;
     
     const matchTokensFinal = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
-    if (matchTokensFinal) {
-        try { dadosTokens = JSON.parse(matchTokensFinal[1]); } catch(e){}
-        textoFinalLimpo = textoFinalLimpo.replace(matchTokensFinal[0], '');
-    }
+    if (matchTokensFinal) { try { dadosTokens = JSON.parse(matchTokensFinal[1]); } catch(e){} textoFinalLimpo = textoFinalLimpo.replace(matchTokensFinal[0], ''); }
     textoFinalLimpo = textoFinalLimpo.replace(/<MODEL_USED>.*?<\/MODEL_USED>/, '');
     textoFinalLimpo = textoFinalLimpo.replace(/<ERROR_DEV_MODE>.*?<\/ERROR_DEV_MODE>/s, '');
     
     const matchImagemFinal = textoFinalLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
-    if (matchImagemFinal) {
-        urlImagemGerada = matchImagemFinal[1];
-        textoFinalLimpo = textoFinalLimpo.replace(matchImagemFinal[0], '');
-    }
+    if (matchImagemFinal) { urlImagemGerada = matchImagemFinal[1]; textoFinalLimpo = textoFinalLimpo.replace(matchImagemFinal[0], ''); }
 
     let htmlFinal = '';
     const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
@@ -3451,7 +3423,7 @@ async function chamarIA(mensagemUsuario){
         let pensamentoLimpo = matchPensamento[1].trim();
         let htmlPensamento = `
             <details style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px; cursor: pointer;">
-                <summary style="color: #7db4ff; font-size: 13px; font-weight: 600;">🧠 Raciocínio do Consultor (Clique para ver as leis consultadas)</summary>
+                <summary style="color: #7db4ff; font-size: 13px; font-weight: 600;">🧠 Raciocínio do Consultor</summary>
                 <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; font-family: monospace; white-space: pre-wrap;">${pensamentoLimpo}</div>
             </details>
         `;
@@ -3460,6 +3432,9 @@ async function chamarIA(mensagemUsuario){
     } else {
         htmlFinal = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
     }
+
+    // 👇 Transforma links em clicáveis no HTML final
+    htmlFinal = htmlFinal.replace(/<a href="(.*?)"/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color: #7db4ff; text-decoration: underline;"');
 
     var contentBoxFinal = divTemp.querySelector('.msg-ai-content');
     
@@ -3501,7 +3476,9 @@ async function chamarIA(mensagemUsuario){
     textoArquivoExtraido = ""; 
     removerAnexo();
     
-    // CRIAÇÃO DOS BOTÕES DE AÇÃO
+    // ==========================================
+    // BOTÕES DE AÇÃO CORRIGIDOS
+    // ==========================================
     var actions = document.createElement('div');
     actions.className = 'msg-actions';
 
@@ -3574,7 +3551,6 @@ async function chamarIA(mensagemUsuario){
         };
         actions.appendChild(btnClausulas);
 
-        // 👇 NOVO BOTÃO: Ver Fontes no Chat em tempo real
         var btnFontes = document.createElement('button');
         btnFontes.className = 'msg-action-btn btn-extra';
         btnFontes.innerHTML = '📚 Fontes';
@@ -3588,6 +3564,7 @@ async function chamarIA(mensagemUsuario){
         actions.appendChild(btnFontes);
     }
     
+    // INSERÇÃO DOS BOTÕES NA TELA
     var tokenInfoDiv = contentBoxFinal.querySelector('div[style*="border-top"]');
     if (tokenInfoDiv) {
         contentBoxFinal.insertBefore(actions, tokenInfoDiv);
