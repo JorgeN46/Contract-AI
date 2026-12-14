@@ -1104,3 +1104,72 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 }
 .drive-file-btn:hover { background: rgba(79,141,255,0.1); border-color: rgba(79,141,255,0.3); }
 .drive-file-btn:disabled { opacity: 0.5; cursor: wait; }
+
+/* ================= TOAST DE AVISOS ================= */
+.macrus-toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  width: min(92vw, 430px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.macrus-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(11,18,32,.96);
+  color: #edf3ff;
+  box-shadow: 0 18px 44px rgba(0,0,0,.5);
+  font-size: 14px;
+  line-height: 1.45;
+  animation: macrusToastIn .22s ease;
+}
+.macrus-toast.saindo { opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease; }
+.macrus-toast-icone { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 1px; }
+.macrus-toast-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.macrus-toast-acao {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #7db4ff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.macrus-toast-fechar {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,.55);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.macrus-toast-fechar:hover { color: #fff; }
+.macrus-toast-sucesso { border-color: rgba(34,197,94,.6); }
+.macrus-toast-sucesso .macrus-toast-icone { color: #22c55e; }
+.macrus-toast-erro { border-color: rgba(239,68,68,.65); }
+.macrus-toast-erro .macrus-toast-icone { color: #ef4444; }
+.macrus-toast-aviso { border-color: rgba(250,204,21,.65); }
+.macrus-toast-aviso .macrus-toast-icone { color: #facc15; }
+.macrus-toast-info { border-color: rgba(79,141,255,.55); }
+.macrus-toast-info .macrus-toast-icone { color: #7db4ff; }
+@keyframes macrusToastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .macrus-toast { animation: none; }
+  .macrus-toast.saindo { transition: none; }
+}
