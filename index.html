@@ -1000,7 +1000,16 @@ const ICONES_MACRUS = {
   planilha: '<svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/><rect x="15.4" y="15.4" width="3.8" height="3.8" rx="1" fill="#2fa84f" stroke="none"/></svg>',
   notion: '<svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M9 16.5v-9l6 9v-9"/></svg>',
   apresentacao: '<svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="12" rx="2.5"/><path d="M8 13.5v-2.5M12 13.5V8.5M16 13.5v-4" stroke="#9b6fe0"/><path d="M12 16.5V20M8.5 20.5h7"/></svg>',
+  clausulas: '<svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h2.5M9.5 15h2.5" stroke="#5b8cff"/><path d="M15.8 10v5.2l-1.9-1.5-1.9 1.5V10" stroke="#e8a93d"/></svg>',
+  fontes: '<svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.6-4.5-2-8-1.5v13c3.5-.5 6.2-.1 8 1.5 1.8-1.6 4.5-2 8-1.5v-13c-3.5-.5-6.2-.1-8 1.5Z"/><path d="M12 6v13" stroke="#e8a93d"/><path d="M7 8.6c1.1-.1 2.1.1 3 .6M14 9.2c.9-.5 1.9-.7 3-.6" stroke="#e8a93d"/></svg>',
 };
+// Texto da mensagem sem os rotulos dos botoes de acao
+function textoSemBotoes(elemento) {
+  var clone = elemento.cloneNode(true);
+  var botoes = clone.querySelector('.msg-actions');
+  if (botoes) botoes.remove();
+  return clone.innerText.trim();
+}
 // ==========================================
 // MONITOR DE TELAS (Detector de Conflitos)
 // ==========================================
@@ -1424,103 +1433,6 @@ async function salvarConversaAtual() {
     console.error("Erro inesperado ao salvar:", err);
   }
 }
-
-async function carregarConversa(id){
-  console.log("🔄 Tentando carregar ID:", id);
-  var area = document.getElementById('chatMessages');
-  if(area) area.innerHTML = '<div style="text-align:center; color:#fff;">Carregando...</div>';
-
-  try {
-      let { data: msgs, error } = await supabase.from('messages').select('*').eq('conversation_id', id).order('created_at', { ascending: true });
-      
-      if (error) throw error;
-
-      if (!msgs || msgs.length === 0) {
-          if(area) area.innerHTML = '<div style="color:rgba(255,255,255,.5); text-align:center; padding: 20px;">Esta conversa está vazia ou foi apagada.</div>';
-          return;
-      }
-
-      if(area) area.innerHTML = '';
-      conversaAtual = []; 
-      idConversaAtual = id;
-      
-      msgs.forEach(function(msg, index) {
-        let conteudoLimpo = msg.content;
-        let htmlFinal = '';
-        
-        const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
-        const matchPensamento = conteudoLimpo.match(regexPensamento);
-        
-        if (matchPensamento) {
-            let pensamento = matchPensamento[1].trim();
-            let htmlPensamento = `
-                <details style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
-                    <summary style="color: #7db4ff; font-size: 13px; font-weight: 600; cursor: pointer;">🧠 Raciocínio do Consultor</summary>
-                    <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); font-family: monospace; white-space: pre-wrap;">${pensamento}</div>
-                </details>
-            `;
-            conteudoLimpo = conteudoLimpo.replace(regexPensamento, '').trim();
-            htmlFinal = htmlPensamento + DOMPurify.sanitize(marked.parse(conteudoLimpo));
-        } else {
-            htmlFinal = DOMPurify.sanitize(marked.parse(conteudoLimpo));
-        }
-
-        const isImage = conteudoLimpo.startsWith('data:image/');
-
-        conversaAtual.push({ role: msg.role, content: conteudoLimpo });
-        
-        var div = document.createElement('div');
-        if(msg.role === 'user'){
-          div.className = 'msg user';
-          if (isImage) {
-              div.innerHTML = `<img src="${conteudoLimpo}" style="max-width: 100%; border-radius: 8px;" alt="Imagem anexada">`;
-          } else {
-              div.textContent = conteudoLimpo;
-          }
-        } else {
-          div.className = 'msg ai';
-          div.id = 'msg-hist-' + index;
-          div.innerHTML = htmlFinal;
-          
-          var actionsHist = document.createElement('div');
-          actionsHist.className = 'msg-actions';
-          
-          var btnPDFHist = document.createElement('button');
-          btnPDFHist.className = 'msg-action-btn';
-          btnPDFHist.innerHTML = ICONES_MACRUS.pdf + ' Baixar PDF';
-          btnPDFHist.onclick = function(e) { e.stopPropagation(); abrirEditor(div.id, 'pdf'); };
-          actionsHist.appendChild(btnPDFHist);
-          
-          // 👇 NOVO BOTÃO: Ver Fontes no Histórico
-          var btnFontesHist = document.createElement('button');
-          btnFontesHist.className = 'msg-action-btn';
-          btnFontesHist.innerHTML = '📚 Fontes';
-          btnFontesHist.style.background = 'rgba(245, 158, 11, 0.15)';
-          btnFontesHist.style.borderColor = '#f59e0b';
-          btnFontesHist.style.color = '#f59e0b';
-          btnFontesHist.onclick = function(e) { 
-              e.stopPropagation(); 
-              mostrarClausulasNoDrawer("<h3>📚 Fontes Legais Consultadas</h3><p>O Macrus utilizou o servidor de legislação para verificar vigência e base legal.</p>");
-          };
-          actionsHist.appendChild(btnFontesHist);
-          
-          div.appendChild(actionsHist);
-        }
-        
-        if(area) area.appendChild(div);
-      });
-      
-      lastSavedIndex = conversaAtual.length;
-      document.getElementById('dashWelcome').style.display = 'none';
-      document.getElementById('chatMessages').classList.add('active');
-
-  } catch(err) {
-      console.error("Erro ao carregar:", err);
-      if(area) area.innerHTML = '<div style="color:#fca5a5; text-align:center; padding: 20px;">Erro ao carregar.</div>';
-  }
-  
-  if(window.innerWidth < 768) toggleSidebar();
-}
 async function renderizarHistorico(){
   var container = document.getElementById('listaConversas');
   if(!container) return;
@@ -1686,6 +1598,167 @@ async function deletarConversa() {
     renderizarHistorico();
 }
 
+async function carregarConversa(id){
+  console.log("🔄 Carregando conversa ID:", id);
+  var area = document.getElementById('chatMessages');
+  var welcome = document.getElementById('dashWelcome');
+  
+  if(welcome) welcome.style.display = 'none';
+  if(area) {
+      area.classList.add('active');
+      area.innerHTML = '<div style="color:rgba(255,255,255,.5); text-align:center; padding: 20px;">Carregando...</div>';
+  }
+  
+  idConversaAtual = id;
+
+  try {
+      let { data: msgs, error } = await supabase.from('messages').select('*').eq('conversation_id', id).order('created_at', { ascending: true });
+      
+      if (error) {
+          console.error("❌ Erro ao buscar mensagens:", error);
+          throw error;
+      }
+
+      if (!msgs || msgs.length === 0) {
+          if(area) area.innerHTML = '<div style="color:rgba(255,255,255,.5); text-align:center; padding: 20px;">Esta conversa está vazia no banco de dados.</div>';
+          return;
+      }
+
+      if(area) area.innerHTML = '';
+      conversaAtual = []; 
+      
+      msgs.forEach(function(msg, index) {
+        conversaAtual.push({ role: msg.role, content: msg.content });
+        
+        var div = document.createElement('div');
+        
+        if(msg.role === 'user'){
+          div.className = 'msg user';
+          div.textContent = msg.content;
+        } else {
+          // Cria um ID único para a mensagem (necessário para os botões de download)
+          div.id = 'msg-ai-hist-' + index;
+          div.className = 'msg ai';
+          
+          // Converte o Markdown para HTML e Sanitiza
+          let htmlParseado = marked.parse(msg.content);
+          let htmlSeguro = DOMPurify.sanitize(htmlParseado);
+          
+          // Deixa as tabelas responsivas
+          htmlSeguro = htmlSeguro.replace(/<table/g, '<div class="table-responsive"><table').replace(/<\/table>/g, '</table></div>');
+          
+          div.innerHTML = htmlSeguro;
+
+          // Renderiza fórmulas matemáticas
+          if (typeof renderMathInElement !== 'undefined') {
+            renderMathInElement(div, {
+              delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}], throwOnError: false
+            });
+          }
+
+          // 👇 RECRIANDO OS BOTÕES DE AÇÃO (COM O OLHO E OS EXTRAS) 👇
+          var actions = document.createElement('div');
+          actions.className = 'msg-actions';
+
+          // 1. Botão Copiar (Sempre visível)
+          var btnCopiar = document.createElement('button');
+          btnCopiar.className = 'msg-action-btn';
+          btnCopiar.innerHTML = ICONES_MACRUS.copiar + ' Copiar';
+          btnCopiar.onclick = function(e){
+            e.stopPropagation();
+            var clone = div.cloneNode(true);
+            var btnClone = clone.querySelector('.msg-actions');
+            if(btnClone) btnClone.remove();
+            navigator.clipboard.writeText(clone.innerText.trim()).then(function(){
+              btnCopiar.innerHTML = '✓ Copiado';
+              setTimeout(function(){ btnCopiar.innerHTML = ICONES_MACRUS.copiar + ' Copiar'; }, 2000);
+            });
+          };
+          actions.appendChild(btnCopiar);
+
+          // 2. Botão Olho (Toggle)
+          var btnToggle = document.createElement('button');
+          btnToggle.className = 'msg-action-btn';
+          btnToggle.innerHTML = ICONES_MACRUS.mostrar + ' Mais opções';
+          btnToggle.onclick = function(e) {
+              e.stopPropagation();
+              actions.classList.toggle('expanded');
+              if (actions.classList.contains('expanded')) {
+                  btnToggle.innerHTML = ICONES_MACRUS.ocultar + ' Ocultar';
+              } else {
+                  btnToggle.innerHTML = ICONES_MACRUS.mostrar + ' Mais opções';
+              }
+          };
+          actions.appendChild(btnToggle);
+
+          // 3. Botões Extras (Escondidos por padrão via CSS)
+          var btnPDF = document.createElement('button');
+          btnPDF.className = 'msg-action-btn btn-extra';
+          btnPDF.innerHTML = ICONES_MACRUS.pdf + ' Editar e Baixar PDF';
+          btnPDF.onclick = function(e){ e.stopPropagation(); baixarPDF(div.id); };
+          actions.appendChild(btnPDF);
+
+          var btnWord = document.createElement('button');
+          btnWord.className = 'msg-action-btn btn-extra';
+          btnWord.innerHTML = ICONES_MACRUS.word + ' Editar e Baixar Word';
+          btnWord.onclick = function(e){ e.stopPropagation(); baixarWord(div.id); };
+          actions.appendChild(btnWord);
+
+          var btnSheets = document.createElement('button');
+          btnSheets.className = 'msg-action-btn btn-extra';
+          btnSheets.innerHTML = ICONES_MACRUS.planilha + ' Exportar para Planilha';
+          btnSheets.onclick = function(e){ e.stopPropagation(); exportarParaSheets(textoSemBotoes(div), btnSheets); };
+          actions.appendChild(btnSheets);
+
+          var btnNotion = document.createElement('button');
+          btnNotion.className = 'msg-action-btn btn-extra';
+          btnNotion.innerHTML = ICONES_MACRUS.notion + ' Enviar p/ Notion';
+          btnNotion.onclick = function(e){ e.stopPropagation(); exportarParaNotion(btnNotion); };
+          actions.appendChild(btnNotion);
+
+          var btnCanva = document.createElement('button');
+            
+          btnCanva.innerHTML = ICONES_MACRUS.apresentacao + ' Gerar Apresentação';
+          btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(textoSemBotoes(div), btnCanva); };
+          actions.appendChild(btnCanva);
+
+          var btnClausulas = document.createElement('button');
+          btnClausulas.className = 'msg-action-btn btn-extra';
+          btnClausulas.innerHTML = ICONES_MACRUS.clausulas + ' Ver Cláusulas';
+          btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
+          btnClausulas.style.borderColor = '#4fd1c5';
+          btnClausulas.style.color = '#4fd1c5';
+          btnClausulas.onclick = function(e) {
+              e.stopPropagation();
+              mostrarClausulasNoDrawer(textoSemBotoes(div));
+          };
+          actions.appendChild(btnClausulas);
+
+          var btnFontes = document.createElement('button');
+          btnFontes.className = 'msg-action-btn btn-extra';
+          btnFontes.innerHTML = ICONES_MACRUS.fontes + ' Fontes';
+          btnFontes.style.background = 'rgba(245, 158, 11, 0.15)';
+          btnFontes.style.borderColor = '#f59e0b';
+          btnFontes.style.color = '#f59e0b';
+          btnFontes.onclick = function(e) {
+              e.stopPropagation();
+              mostrarClausulasNoDrawer("<h3>📚 Fontes Legais Consultadas</h3><p>O Macrus utilizou o servidor de legislação para verificar vigência e base legal.</p>");
+          };
+          actions.appendChild(btnFontes);
+
+          div.appendChild(actions);
+        }
+        
+        if(area) area.appendChild(div);
+      });
+      
+      lastSavedIndex = conversaAtual.length;
+      console.log("🎉 Conversa renderizada com botões organizados!");
+
+  } catch(err) {
+      console.error("❌ Erro fatal:", err);
+  }
+}
 function toggleSidebar(){
 document.getElementById('sidebar').classList.toggle('open');
 document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -2011,19 +2084,19 @@ function adicionarMensagemIA(texto) {
   var btnSheets = document.createElement('button');
   btnSheets.className = 'msg-action-btn btn-extra';
   btnSheets.innerHTML = ICONES_MACRUS.planilha + ' Exportar para Planilha';
-  btnSheets.onclick = function(e){ e.stopPropagation(); exportarParaSheets(div.innerText, btnSheets); };
+  btnSheets.onclick = function(e){ e.stopPropagation(); exportarParaSheets(textoSemBotoes(div), btnSheets); };
   actions.appendChild(btnSheets);
 
   var btnNotion = document.createElement('button');
   btnNotion.className = 'msg-action-btn btn-extra';
   btnNotion.innerHTML = ICONES_MACRUS.notion + ' Enviar p/ Notion';
-  btnNotion.onclick = function(e){ e.stopPropagation(); exportarParaNotion(this); };
+  btnNotion.onclick = function(e){ e.stopPropagation(); exportarParaNotion(btnNotion); };
   actions.appendChild(btnNotion);
 
   var btnCanva = document.createElement('button');
   btnCanva.className = 'msg-action-btn btn-extra';
   btnCanva.innerHTML = ICONES_MACRUS.apresentacao + ' Gerar Apresentação';
-  btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(div.innerText, btnCanva); };
+  btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(textoSemBotoes(div), btnCanva); };
   actions.appendChild(btnCanva);
 
   div.appendChild(actions);
@@ -2343,7 +2416,7 @@ async function chamarIA(mensagemUsuario){
     if (modoAtual === 'leitura') {
         var btnClausulas = document.createElement('button');
         btnClausulas.className = 'msg-action-btn btn-extra';
-        btnClausulas.innerHTML = '📑 Ver Cláusulas';
+        btnClausulas.innerHTML = ICONES_MACRUS.clausulas + ' Ver Cláusulas';
         btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
         btnClausulas.style.borderColor = '#4fd1c5';
         btnClausulas.style.color = '#4fd1c5';
@@ -2355,7 +2428,7 @@ async function chamarIA(mensagemUsuario){
 
         var btnFontes = document.createElement('button');
         btnFontes.className = 'msg-action-btn btn-extra';
-        btnFontes.innerHTML = '📚 Fontes';
+        btnFontes.innerHTML = ICONES_MACRUS.fontes + ' Fontes';
         btnFontes.style.background = 'rgba(245, 158, 11, 0.15)';
         btnFontes.style.borderColor = '#f59e0b';
         btnFontes.style.color = '#f59e0b';
