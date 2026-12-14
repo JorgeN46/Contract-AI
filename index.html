@@ -764,7 +764,7 @@ Câmera
         </div>
       </div>
       <!-- O Sheets usa o mesmo token do Drive, então o botão só precisa de um aviso -->
-      <button onclick="alert('O Google Sheets já está pronto! Basta usar o botão de Exportar nas respostas da IA.')" class="btn btn-ghost" style="padding:8px 12px; font-size:12px;">Ativo</button>
+      <button onclick="mostrarToast('O Google Sheets já está pronto. Use o botão Exportar nas respostas da IA.', 'sucesso')" class="btn btn-ghost" style="padding:8px 12px; font-size:12px;">Ativo</button>
     </div>
     
        <!-- PLUGIN: NOTION -->
@@ -1010,6 +1010,69 @@ function textoSemBotoes(elemento) {
   if (botoes) botoes.remove();
   return clone.innerText.trim();
 }
+
+// ==========================================
+// TOAST DE AVISOS (sucesso, erro, aviso, info)
+// ==========================================
+function mostrarToast(mensagem, tipo, opcoes) {
+  tipo = tipo || 'info';
+  opcoes = opcoes || {};
+  var container = document.querySelector('.macrus-toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'macrus-toast-container';
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
+  }
+  while (container.children.length >= 3) container.firstElementChild.remove();
+  var icones = {
+    sucesso: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+    erro: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
+    aviso: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 20H3z"/><path d="M12 10v5"/><circle cx="12" cy="17.5" r=".6" fill="currentColor" stroke="none"/></svg>',
+    info: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor" stroke="none"/></svg>'
+  };
+  var toast = document.createElement('div');
+  toast.className = 'macrus-toast macrus-toast-' + tipo;
+  toast.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+  var icone = document.createElement('span');
+  icone.className = 'macrus-toast-icone';
+  icone.innerHTML = icones[tipo] || icones.info;
+  var texto = document.createElement('span');
+  texto.className = 'macrus-toast-texto';
+  texto.textContent = mensagem;
+  toast.appendChild(icone);
+  toast.appendChild(texto);
+  var fecharToast = function() {
+    if (!toast.isConnected) return;
+    toast.classList.add('saindo');
+    setTimeout(function() { toast.remove(); }, 200);
+  };
+  if (opcoes.acao && opcoes.acao.rotulo) {
+    var botaoAcao = document.createElement('button');
+    botaoAcao.className = 'macrus-toast-acao';
+    botaoAcao.textContent = opcoes.acao.rotulo;
+    botaoAcao.onclick = function() {
+      if (opcoes.acao.aoClicar) opcoes.acao.aoClicar();
+      fecharToast();
+    };
+    toast.appendChild(botaoAcao);
+  }
+  var fechar = document.createElement('button');
+  fechar.className = 'macrus-toast-fechar';
+  fechar.textContent = '×';
+  fechar.setAttribute('aria-label', 'Fechar aviso');
+  fechar.onclick = fecharToast;
+  toast.appendChild(fechar);
+  container.appendChild(toast);
+  setTimeout(fecharToast, opcoes.duracao || (tipo === 'erro' ? 6500 : 4500));
+  return toast;
+}
+window.addEventListener('offline', function() {
+  mostrarToast('Você ficou offline. Algumas funções podem não responder.', 'aviso');
+});
+window.addEventListener('online', function() {
+  mostrarToast('Conexão restabelecida.', 'sucesso');
+});
 // ==========================================
 // MONITOR DE TELAS (Detector de Conflitos)
 // ==========================================
@@ -1086,13 +1149,13 @@ async function conectarNotion() {
     }
   } catch (error) {
     console.error("Erro ao conectar Notion:", error.message);
-    alert("Erro ao conectar com o Notion: " + error.message);
+    mostrarToast('Erro ao conectar com o Notion: ' + error.message, 'erro');
   }
 }
 
 async function exportarParaNotion(botao) {
     const msgElement = botao.closest('.msg.ai');
-    if (!msgElement) return alert("Erro interno.");
+    if (!msgElement) return mostrarToast('Não consegui localizar a mensagem para enviar ao Notion.', 'erro');
 
     const cloneSemAcoes = msgElement.cloneNode(true);
     cloneSemAcoes.querySelector('.msg-actions')?.remove();
@@ -1116,10 +1179,11 @@ async function exportarParaNotion(botao) {
         const data = await res.json();
         if (res.ok && data.url) {
             botao.innerHTML = '✅ Enviado!';
+            mostrarToast('Enviado para o Notion.', 'sucesso', { acao: { rotulo: 'Abrir', aoClicar: function() { window.open(data.url, '_blank'); } } });
             window.open(data.url, '_blank');
         } else { throw new Error(data.error); }
     } catch (e) { 
-        alert("❌ Erro: " + e.message);
+        mostrarToast('Erro ao enviar para o Notion: ' + e.message, 'erro');
         botao.innerHTML = ICONES_MACRUS.notion + ' Enviar p/ Notion';
         botao.disabled = false;
     }
@@ -1138,19 +1202,19 @@ async function conectarDrive() {
 
         if (result.error) {
             if (result.error.message.includes('already linked')) {
-                alert("✅ Sua conta do Google já está conectada!");
+                mostrarToast('Sua conta do Google já está conectada.', 'sucesso');
                 return;
             }
             throw result.error;
         }
     } catch (error) {
-        alert("Erro ao conectar Google: " + error.message);
+        mostrarToast('Erro ao conectar Google: ' + error.message, 'erro');
     }
 }
 
 async function salvarPrompt(){
   var userId = localStorage.getItem('contractai_user_id');
-  if(!userId) { alert("Você precisa estar logado."); return; }
+  if(!userId) { mostrarToast('Você precisa estar logado.', 'aviso'); return; }
   
   var txt = document.getElementById('customPrompt').value;
   var fb = document.getElementById('promptFeedback');
@@ -1163,6 +1227,7 @@ async function salvarPrompt(){
   if(error) {
       fb.style.color = '#fca5a5';
       fb.textContent = 'Erro ao salvar: ' + error.message;
+      mostrarToast('Erro ao salvar a personalização: ' + error.message, 'erro');
       return;
   }
   
@@ -1171,12 +1236,13 @@ async function salvarPrompt(){
   
   fb.style.color = '#4fd1c5';
   fb.textContent = '✓ Salvo com sucesso na nuvem';
+  mostrarToast('Personalização salva.', 'sucesso');
   setTimeout(function(){ fb.textContent = ''; }, 2500);
 }
 
 async function resetarPrompt(){
   var userId = localStorage.getItem('contractai_user_id');
-  if(!userId) { alert("Você precisa estar logado."); return; }
+  if(!userId) { mostrarToast('Você precisa estar logado.', 'aviso'); return; }
 
   document.getElementById('customPrompt').value = '';
   localStorage.removeItem('contractai_prompt');
@@ -1187,6 +1253,7 @@ async function resetarPrompt(){
   var fb = document.getElementById('promptFeedback');
   fb.style.color = '#4fd1c5';
   fb.textContent = '✓ Prompt resetado';
+  mostrarToast('Personalização resetada.', 'sucesso');
   setTimeout(function(){ fb.textContent = ''; }, 2500);
 }
 function abrirTermos(e){
@@ -1570,6 +1637,7 @@ async function fixarConversa() {
     var novoStatus = !(data && data.is_pinned);
     
     await supabase.from('conversations').update({ is_pinned: novoStatus }).eq('id', idConversaSelecionada);
+    mostrarToast(novoStatus ? 'Conversa fixada.' : 'Conversa desafixada.', 'sucesso');
     renderizarHistorico();
 }
 
@@ -1580,6 +1648,7 @@ async function abrirModalRenomear() {
     var novoNome = prompt("Digite o novo nome para esta conversa:");
     if(novoNome && novoNome.trim() !== "") {
         await supabase.from('conversations').update({ title: novoNome }).eq('id', idConversaSelecionada);
+        mostrarToast('Conversa renomeada.', 'sucesso');
         renderizarHistorico();
     }
 }
@@ -1592,6 +1661,7 @@ async function deletarConversa() {
     if(!confirm("Deseja realmente apagar esta conversa?")) return;
     
     await supabase.from('conversations').delete().eq('id', idConversaSelecionada);
+    mostrarToast('Conversa apagada.', 'sucesso');
     
     if(idConversaAtual === idConversaSelecionada) {
         novoChat();
@@ -1819,7 +1889,7 @@ function aoSelecionarArquivo(input){
   if(!input.files || input.files.length === 0) return;
 
   if (typeof pdfjsLib === 'undefined') {
-      alert("⚠️ O leitor de PDF ainda está carregando. Aguarde 2 segundos.");
+      mostrarToast('O leitor de PDF ainda está carregando. Aguarde 2 segundos.', 'aviso');
       input.value = '';
       return;
   }
@@ -1830,7 +1900,7 @@ function aoSelecionarArquivo(input){
   if (numImages > 0) isImageAttached = true;
 
   if (imagensAnexadas.length + numImages > 10) {
-      alert("Limite excedido: você pode anexar no máximo 10 imagens por vez.");
+      mostrarToast('Limite excedido: você pode anexar no máximo 10 imagens por vez.', 'aviso');
       input.value = '';
       return;
   }
@@ -1948,6 +2018,7 @@ function aoSelecionarArquivo(input){
 
   Promise.all(promises).then(function(texts) {
       textoArquivoExtraido = texts.join('\n\n');
+      mostrarToast('Arquivo pronto para análise.', 'sucesso');
       
       // Atualiza o card visual para "Pronto"
       if (container) {
@@ -2459,7 +2530,7 @@ async function chamarIA(mensagemUsuario){
     if (err.message && err.message.includes('Sessão expirada')) {
         divTemp.remove();
         await supabase.auth.signOut();
-        alert('Sua sessão expirou. Faça login novamente.');
+        mostrarToast('Sua sessão expirou. Faça login novamente.', 'aviso', { duracao: 7000 });
         go('landing');
         return;
     }
@@ -2637,6 +2708,7 @@ function baixarPDF(id) {
     </html>
   `);
   win.document.close();
+  mostrarToast('PDF pronto. Use a janela de impressão para salvar.', 'info');
   setTimeout(function() { win.print(); }, 1000);
 }
 
@@ -2722,11 +2794,13 @@ function baixarWord(id) {
   try {
       var converted = htmlDocx.asBlob(htmlContent);
       salvarArquivo(converted, 'Macrus_Analise.docx');
+      mostrarToast('Arquivo Word gerado.', 'sucesso');
   } catch (e) {
       // Plano B: Se o html-docx falhar, baixa como arquivo .doc simples que abre no Word
       console.error("Erro no html-docx, usando fallback:", e);
       var blob = new Blob([htmlContent], {type: 'application/msword'});
       salvarArquivo(blob, 'Macrus_Analise.doc');
+      mostrarToast('Arquivo Word gerado.', 'sucesso');
   }
 }
 async function esqueceuSenha(e) {
@@ -2735,7 +2809,7 @@ async function esqueceuSenha(e) {
   var email = document.getElementById('loginEmail').value;
   
   if(!email) {
-    alert("Por favor, digite seu e-mail no campo acima para que possamos enviar o link de recuperação.");
+    mostrarToast('Digite seu e-mail no campo acima para receber o link de recuperação.', 'aviso');
     document.getElementById('loginEmail').focus();
     return;
   }
@@ -2750,11 +2824,11 @@ async function esqueceuSenha(e) {
   });
 
   if (error) {
-    alert("Erro ao enviar e-mail: " + error.message);
+    mostrarToast('Erro ao enviar o e-mail: ' + error.message, 'erro');
     linkOriginal.textContent = "Esqueci minha senha";
     linkOriginal.style.pointerEvents = "auto";
   } else {
-    alert("✅ Link enviado! Verifique sua caixa de entrada e a pasta de spam.");
+    mostrarToast('Link enviado. Verifique sua caixa de entrada e a pasta de spam.', 'sucesso', { duracao: 7000 });
     linkOriginal.textContent = "E-mail enviado!";
     setTimeout(() => {
         linkOriginal.textContent = "Esqueci minha senha";
@@ -2823,7 +2897,7 @@ async function confirmarDelete() {
   let { error } = await supabase.from('conversations').delete().eq('id', id);
   
   if (error) {
-    alert("Erro ao apagar: " + error.message);
+    mostrarToast('Erro ao apagar a conversa: ' + error.message, 'erro');
     return;
   }
 
@@ -2833,6 +2907,7 @@ async function confirmarDelete() {
   }
 
   conversaParaApagar = null;
+  mostrarToast('Conversa apagada.', 'sucesso');
   renderizarHistorico(); // Atualiza a lista sem a conversa apagada
 }
 async function fazerLogout() {
@@ -2903,13 +2978,13 @@ async function confirmarExclusaoConta() {
 
     // 5. Volta para a tela inicial
     fecharModalExcluirConta();
-    alert("Sua conta e todos os seus dados foram excluídos com sucesso.");
+    mostrarToast('Sua conta e todos os seus dados foram excluídos.', 'sucesso', { duracao: 2500 });
     go('landing');
-    window.location.reload(); // Recarrega para limpar a memória do navegador
+    setTimeout(function() { window.location.reload(); }, 1800); // Recarrega para limpar a memória do navegador
 
   } catch (error) {
     console.error("Erro ao excluir conta:", error);
-    alert("Ocorreu um erro ao excluir os dados. Tente novamente.");
+    mostrarToast('Ocorreu um erro ao excluir os dados. Tente novamente.', 'erro');
     btn.disabled = false;
     btn.textContent = 'Sim, Excluir';
   }
@@ -3098,7 +3173,7 @@ function iniciarMonitoramentoPagamento(userId) {
       clearInterval(monitorarPagamento);
       monitorarPagamento = null;
       
-      alert("🎉 Pagamento confirmado! Seu plano " + data.plan + " foi ativado.");
+      mostrarToast('Pagamento confirmado. Seu plano ' + data.plan + ' foi ativado.', 'sucesso', { duracao: 8000 });
       
       // Recarrega a tela para mostrar os novos créditos
       carregarDadosPlano();
@@ -3254,6 +3329,7 @@ function aplicarIdioma(idioma) {
 // 3. Função chamada quando o usuário muda o select
 function mudarIdioma(idioma) {
   aplicarIdioma(idioma);
+  mostrarToast('Idioma alterado.', 'sucesso');
 }
 
 // 4. Carregar o idioma ao abrir o site
@@ -3273,7 +3349,7 @@ async function carregarDadosAdmin() {
     const { data: metricas, error } = await supabase.rpc('obter_metricas_admin');
     
     if (error) {
-        alert("🚨 Acesso Negado: Você não tem permissão para ver os dados administrativos.");
+        mostrarToast('Acesso negado: você não tem permissão para ver os dados administrativos.', 'erro');
         go('settings');
         return;
     }
@@ -3426,6 +3502,7 @@ async function concederAcessoVIP() {
 
     fb.style.color = '#4fd1c5';
     fb.textContent = `✅ Sucesso! Plano alterado para "${plano}" e ${creditos} créditos.`;
+    mostrarToast('Acesso VIP concedido: plano ' + plano + ' e ' + creditos + ' créditos.', 'sucesso');
     
     document.getElementById('adminEmailPresente').value = '';
 
@@ -3447,7 +3524,7 @@ function toggleGravacao() {
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    alert("Seu navegador não suporta ditado por voz. Tente usar o Chrome no Android.");
+    mostrarToast('Seu navegador não suporta ditado por voz. Tente usar o Chrome no Android.', 'aviso', { duracao: 7000 });
     return;
   }
 
@@ -3565,7 +3642,7 @@ async function conectarDrive() {
             if (error) throw error;
         }
     } catch (error) {
-        alert("Erro ao conectar Google: " + error.message);
+        mostrarToast('Erro ao conectar Google: ' + error.message, 'erro');
     }
 }
 
@@ -3670,7 +3747,7 @@ async function selecionarArquivoDrive(arquivo, botao) {
         aoSelecionarArquivo(inputElement);
         
     } catch (err) {
-        alert("Erro ao baixar do Drive: " + err.message);
+        mostrarToast('Erro ao baixar do Drive: ' + err.message, 'erro');
         botao.innerHTML = `<span style="font-size:18px;">📄</span> <span>${arquivo.name}</span>`; 
     }
 }
@@ -3734,7 +3811,7 @@ async function baixarArquivoDrive(fileId, fileName, token, btnElement) {
 
   } catch (err) {
     console.error(err);
-    alert("Erro ao baixar ou ler o PDF do Drive: " + err.message);
+    mostrarToast('Erro ao baixar ou ler o PDF do Drive: ' + err.message, 'erro');
     btnElement.disabled = false;
     btnElement.innerHTML = textoOriginal;
   }
@@ -3782,7 +3859,7 @@ async function loginComProvedor(provedor, event) {
 
   } catch (error) {
     console.error("Erro no login social:", error.message);
-    alert("Erro ao tentar conectar: " + error.message);
+    mostrarToast('Erro ao tentar conectar: ' + error.message, 'erro');
     btn.innerHTML = textoOriginal;
     btn.style.opacity = '1';
   }
@@ -3794,7 +3871,7 @@ async function exportarParaSheets(textoAnalise, btnElement) {
   const { data: { session } } = await supabase.auth.getSession();
   
   if (!session) {
-    alert("⚠️ Você precisa estar logado para exportar planilhas.");
+    mostrarToast('Você precisa estar logado para exportar planilhas.', 'aviso');
     return;
   }
 
@@ -3806,7 +3883,7 @@ async function exportarParaSheets(textoAnalise, btnElement) {
   }
 
   if (!token) {
-    alert("⚠️ Você precisa conectar sua conta do Google para exportar planilhas.");
+    mostrarToast('Você precisa conectar sua conta do Google para exportar planilhas.', 'aviso', { acao: { rotulo: 'Conectar Google', aoClicar: function() { conectarDrive(); } } });
     return;
   }
 
@@ -3857,6 +3934,7 @@ async function exportarParaSheets(textoAnalise, btnElement) {
     }
 
     btnElement.innerHTML = '✅ Planilha Criada!';
+    mostrarToast('Planilha criada no Google Sheets.', 'sucesso', { acao: { rotulo: 'Abrir', aoClicar: function() { window.open('https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/edit', '_blank'); } } });
     
     // Abre a planilha nova em uma outra aba
     window.open(`https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`, '_blank');
@@ -3868,7 +3946,7 @@ async function exportarParaSheets(textoAnalise, btnElement) {
 
   } catch (err) {
     console.error("Erro detalhado do Sheets:", err);
-    alert("Erro ao exportar: " + err.message);
+    mostrarToast('Erro ao exportar a planilha: ' + err.message, 'erro');
     btnElement.innerHTML = textoOriginal;
     btnElement.disabled = false;
   }
@@ -3934,7 +4012,7 @@ async function testarNotion() {
   const notionToken = data?.session?.provider_token;
 
   if (!notionToken) {
-    alert("Token do Notion não encontrado. Faça login com Notion primeiro.");
+    mostrarToast('Token do Notion não encontrado. Faça login com o Notion primeiro.', 'aviso', { acao: { rotulo: 'Conectar', aoClicar: function() { conectarNotion(); } } });
     return;
   }
 
@@ -3953,9 +4031,9 @@ async function testarNotion() {
     if (!resposta.ok) throw new Error("Token inválido ou sem permissão.");
     const dados = await resposta.json();
     console.log("Páginas encontradas:", dados.results);
-    alert(`✅ Conectado! Encontrei ${dados.results.length} páginas.`);
+    mostrarToast('Notion conectado. Encontrei ' + dados.results.length + ' páginas.', 'sucesso');
   } catch (err) {
-    alert("Erro: " + err.message);
+    mostrarToast('Erro ao testar o Notion: ' + err.message, 'erro');
   }
 }
 // ==========================================
@@ -3989,7 +4067,7 @@ async function conectarNotion() {
     
   } catch (error) {
     console.error("Erro ao conectar Notion:", error.message);
-    alert("Erro ao conectar com o Notion: " + error.message);
+    mostrarToast('Erro ao conectar com o Notion: ' + error.message, 'erro');
   }
 }
 
@@ -4043,11 +4121,11 @@ async function gerarApresentacao(textoIA, botao) {
         await pptx.writeFile({ fileName: `Macrus_Apresentacao_${new Date().getTime()}.pptx` });
 
         botao.innerHTML = '✅ Baixado!';
-        alert("✅ Apresentação gerada com sucesso!\n\nPara abrir no Canva, basta ir em 'Uploads' e enviar este arquivo.");
+        mostrarToast('Apresentação gerada. Para abrir no Canva, envie este arquivo em Uploads.', 'sucesso', { duracao: 7000 });
         
     } catch (error) {
         console.error("Erro ao gerar PPTX:", error);
-        alert("❌ Erro ao gerar a apresentação: " + error.message);
+        mostrarToast('Erro ao gerar a apresentação: ' + error.message, 'erro');
         botao.innerHTML = textoOriginal;
     } finally {
         setTimeout(() => {
@@ -4285,7 +4363,7 @@ function fecharPensamento() {
 }
 async function irParaCheckout(priceId) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return alert("Faça login para assinar.");
+    if (!session) return mostrarToast('Faça login para assinar.', 'aviso');;
 
     try {
         // 👇 Aqui o frontend chama o Backend (api/checkout.js) da Vercel
@@ -4302,10 +4380,10 @@ async function irParaCheckout(priceId) {
         if (data.url) {
             window.location.href = data.url; // Redireciona para a tela de pagamento do Stripe
         } else {
-            alert("Erro ao gerar pagamento: " + data.error);
+            mostrarToast('Erro ao gerar o pagamento: ' + data.error, 'erro');
         }
     } catch (e) {
-        alert("Erro de conexão.");
+        mostrarToast('Erro de conexão ao gerar o pagamento. Tente novamente.', 'erro');
     }
 }
 </script>
