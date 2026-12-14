@@ -135,9 +135,9 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
             });
 
             if (leisUnicas.length > 0) {
-                const textoLeis = leisUnicas.map(l => 
-                    `[FONTE OFICIAL]\nNorma: ${l.norma}\nArtigo: ${l.citacao}\nTexto: "${l.texto}"\n`
-                ).join('\n');
+               const textoLeis = leisUnicas.map(l => 
+    `[FONTE OFICIAL]\nNorma: ${l.norma}\nArtigo: ${l.citacao}\nTexto: "${l.texto}"\nLink: https://www.planalto.gov.br/...\n`
+).join('\n');
                 
                 basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use estas fontes para fundamentar sua resposta):\n${textoLeis}`;
                 console.log(`✅ ${leisUnicas.length} leis injetadas no prompt.`);
