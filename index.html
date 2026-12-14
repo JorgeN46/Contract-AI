@@ -1433,6 +1433,7 @@ async function salvarConversaAtual() {
     console.error("Erro inesperado ao salvar:", err);
   }
 }
+
 async function renderizarHistorico(){
   var container = document.getElementById('listaConversas');
   if(!container) return;
@@ -1717,7 +1718,7 @@ async function carregarConversa(id){
           actions.appendChild(btnNotion);
 
           var btnCanva = document.createElement('button');
-            
+          btnCanva.className = 'msg-action-btn btn-extra';
           btnCanva.innerHTML = ICONES_MACRUS.apresentacao + ' Gerar Apresentação';
           btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(textoSemBotoes(div), btnCanva); };
           actions.appendChild(btnCanva);
@@ -2707,14 +2708,25 @@ function baixarWord(id) {
     </html>
   `;
   
+  function salvarArquivo(blob, nome) {
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  }
+
   try {
       var converted = htmlDocx.asBlob(htmlContent);
-      saveAs(converted, 'Macrus_Analise.docx');
+      salvarArquivo(converted, 'Macrus_Analise.docx');
   } catch (e) {
       // Plano B: Se o html-docx falhar, baixa como arquivo .doc simples que abre no Word
       console.error("Erro no html-docx, usando fallback:", e);
       var blob = new Blob([htmlContent], {type: 'application/msword'});
-      saveAs(blob, 'Macrus_Analise.doc');
+      salvarArquivo(blob, 'Macrus_Analise.doc');
   }
 }
 async function esqueceuSenha(e) {
@@ -3872,7 +3884,8 @@ function abrirEditor(idElemento, tipo) {
   if(!divOriginal) return;
 
   // Pega o conteúdo da mensagem (HTML)
-  textoParaEditar = divOriginal.querySelector('.msg-ai-content').innerHTML;
+  var conteudoOriginal = divOriginal.querySelector('.msg-ai-content');
+  textoParaEditar = conteudoOriginal ? conteudoOriginal.innerHTML : divOriginal.innerHTML;
   tipoDownload = tipo;
 
   // Remove os botões de ação e a linha de tokens do texto para edição
