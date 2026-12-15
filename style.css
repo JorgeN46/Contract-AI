@@ -1191,3 +1191,29 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
   .welcome-chips { gap: 8px; }
   button { -webkit-tap-highlight-color: transparent; }
 }
+
+/* Login novo */
+.login-abas{display:flex;gap:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:5px;margin-bottom:16px}
+.login-aba{flex:1;background:transparent;border:none;color:rgba(255,255,255,.55);font-family:inherit;font-size:14px;font-weight:600;padding:10px;border-radius:8px;cursor:pointer;transition:background .25s,color .25s}
+.login-aba.ativa{background:rgba(79,141,255,.18);color:#fff}
+.login-senha-wrap{position:relative}
+.login-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;color:rgba(255,255,255,.55);cursor:pointer;border-radius:10px;transition:color .2s}
+.login-olho:hover{color:#fff}
+.senha-requisitos{transition:opacity .3s}
+.senha-barrinhas{display:flex;gap:6px;margin:2px 0 10px}
+.senha-barrinha{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.12);transition:background .35s}
+.senha-barrinha.cumprido{background:#4ade80}
+.senha-checklist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+.senha-checklist li{display:flex;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,.45);transition:color .3s}
+.senha-checklist li.cumprido{color:#86efac}
+.senha-check-icone{width:16px;height:16px;flex:0 0 16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;transition:background .3s,border-color .3s,transform .3s}
+.senha-checklist li.cumprido .senha-check-icone{background:#4ade80;border-color:#4ade80;color:#052e16;transform:scale(1.15)}
+.senha-checklist li.cumprido .senha-check-icone::after{content:"✓";font-weight:700}
+.login-captcha{border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.05);border-radius:12px;padding:14px;animation:loginCaptchaEntra .35s ease}
+.login-captcha-titulo{margin:0 0 10px;font-size:13px;font-weight:600;color:#fde68a}
+@keyframes loginCaptchaEntra{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+#btnLogin:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion: reduce){
+  .login-aba,.senha-barrinha,.senha-checklist li,.senha-check-icone,.login-olho{transition:none}
+  .login-captcha{animation:none}
+}

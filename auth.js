@@ -146,3 +146,270 @@ supabase.auth.onAuthStateChange(async (event, session) => {
     go('landing'); 
   }
 });
+// 4. LOGIN / CRIAR CONTA COM E-MAIL E SENHA
+// Abas Entrar | Criar conta, olho mostrar/ocultar, checklist de requisitos
+// (só em Criar conta) e contagem de tentativas vinda do servidor
+// (POST /api/login), com Cloudflare Turnstile após o primeiro erro.
+// ==========================================
+window.modoLoginAtual = 'entrar';
+var macrusLoginEmAndamento = false;
+var macrusCaptchaExigido = false;
+var macrusCaptchaToken = null;
+var macrusCaptchaWidgetId = null;
+var macrusTurnstileSiteKey = null;
+
+function requisitosSenha(senha) {
+    return {
+        tamanho: senha.length >= 8,
+        maiuscula: /[A-Z]/.test(senha),
+        minuscula: /[a-z]/.test(senha),
+        numero: /[0-9]/.test(senha),
+        especial: /[^A-Za-z0-9]/.test(senha)
+    };
+}
+
+function senhaCumpreRequisitos(senha) {
+    var r = requisitosSenha(senha);
+    return r.tamanho && r.maiuscula && r.minuscula && r.numero && r.especial;
+}
+
+function atualizarChecklistSenha() {
+    var campoSenha = document.getElementById('loginSenha');
+    var senha = campoSenha ? campoSenha.value : '';
+    var r = requisitosSenha(senha);
+    document.querySelectorAll('#senhaRequisitos [data-req]').forEach(function (el) {
+        el.classList.toggle('cumprido', !!r[el.getAttribute('data-req')]);
+    });
+    atualizarBotaoLogin();
+}
+
+function atualizarBotaoLogin() {
+    var btnLogin = document.getElementById('btnLogin');
+    if (!btnLogin || macrusLoginEmAndamento) return;
+    btnLogin.textContent = window.modoLoginAtual === 'criar' ? 'Criar conta' : 'Entrar';
+    if (window.modoLoginAtual === 'criar') {
+        var campoSenha = document.getElementById('loginSenha');
+        btnLogin.disabled = !senhaCumpreRequisitos(campoSenha ? campoSenha.value : '');
+    } else {
+        btnLogin.disabled = false;
+    }
+}
+
+function trocarAbaLogin(modo) {
+    window.modoLoginAtual = modo === 'criar' ? 'criar' : 'entrar';
+    var criando = window.modoLoginAtual === 'criar';
+    var abaEntrar = document.getElementById('abaEntrar');
+    var abaCriar = document.getElementById('abaCriar');
+    if (abaEntrar) { abaEntrar.classList.toggle('ativa', !criando); abaEntrar.setAttribute('aria-selected', String(!criando)); }
+    if (abaCriar) { abaCriar.classList.toggle('ativa', criando); abaCriar.setAttribute('aria-selected', String(criando)); }
+    var requisitos = document.getElementById('senhaRequisitos');
+    if (requisitos) requisitos.hidden = !criando;
+    var esqueci = document.getElementById('linhaEsqueciSenha');
+    if (esqueci) esqueci.style.display = criando ? 'none' : 'flex';
+    var campoSenha = document.getElementById('loginSenha');
+    if (campoSenha) {
+        campoSenha.placeholder = criando ? 'Crie sua senha' : 'Sua senha';
+        campoSenha.setAttribute('autocomplete', criando ? 'new-password' : 'current-password');
+    }
+    mostrarFeedbackLogin('', 'info');
+    atualizarChecklistSenha();
+}
+
+function alternarMostrarSenha() {
+    var campoSenha = document.getElementById('loginSenha');
+    var btnOlho = document.getElementById('btnOlhoSenha');
+    if (!campoSenha) return;
+    var mostrar = campoSenha.type === 'password';
+    campoSenha.type = mostrar ? 'text' : 'password';
+    var aberto = document.getElementById('iconeOlhoAberto');
+    var fechado = document.getElementById('iconeOlhoFechado');
+    if (aberto) aberto.style.display = mostrar ? 'none' : '';
+    if (fechado) fechado.style.display = mostrar ? '' : 'none';
+    if (btnOlho) {
+        btnOlho.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+        btnOlho.setAttribute('aria-pressed', String(mostrar));
+    }
+}
+
+function ocultarSenha() {
+    var campoSenha = document.getElementById('loginSenha');
+    if (campoSenha && campoSenha.type === 'text') alternarMostrarSenha();
+}
+
+function mostrarFeedbackLogin(mensagem, tipo) {
+    var feedback = document.getElementById('loginFeedback');
+    if (feedback) {
+        feedback.textContent = mensagem;
+        feedback.style.color = tipo === 'erro' ? '#fca5a5' : (tipo === 'sucesso' ? '#86efac' : 'rgba(255,255,255,.7)');
+    }
+}
+
+async function carregarSiteKeyTurnstile() {
+    if (macrusTurnstileSiteKey) return macrusTurnstileSiteKey;
+    try {
+        var resposta = await fetch('/api/login-config');
+        var dados = await resposta.json();
+        macrusTurnstileSiteKey = dados.turnstileSiteKey || null;
+    } catch (e) {
+        macrusTurnstileSiteKey = null;
+    }
+    return macrusTurnstileSiteKey;
+}
+
+function carregarScriptTurnstile() {
+    return new Promise(function (resolve, reject) {
+        if (window.turnstile) return resolve();
+        var script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.onload = function () { resolve(); };
+        script.onerror = function () { reject(new Error('turnstile')); };
+        document.head.appendChild(script);
+    });
+}
+
+async function mostrarCaptcha() {
+    macrusCaptchaExigido = true;
+    var area = document.getElementById('loginCaptcha');
+    if (area) area.hidden = false;
+    var siteKey = await carregarSiteKeyTurnstile();
+    if (!siteKey) {
+        mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
+        return;
+    }
+    try {
+        await carregarScriptTurnstile();
+        if (macrusCaptchaWidgetId === null) {
+            macrusCaptchaWidgetId = window.turnstile.render('turnstileWidget', {
+                sitekey: siteKey,
+                theme: 'dark',
+                callback: function (token) { macrusCaptchaToken = token; },
+                'expired-callback': function () { macrusCaptchaToken = null; },
+                'error-callback': function () { macrusCaptchaToken = null; }
+            });
+        } else {
+            window.turnstile.reset(macrusCaptchaWidgetId);
+            macrusCaptchaToken = null;
+        }
+    } catch (e) {
+        mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
+    }
+}
+
+async function submitLogin(event) {
+    if (event) event.preventDefault();
+    if (macrusLoginEmAndamento) return;
+
+    var modo = window.modoLoginAtual === 'criar' ? 'criar' : 'entrar';
+    var campoEmail = document.getElementById('loginEmail');
+    var campoSenha = document.getElementById('loginSenha');
+    var btnLogin = document.getElementById('btnLogin');
+    var email = campoEmail ? campoEmail.value.trim() : '';
+    var senha = campoSenha ? campoSenha.value : '';
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+        mostrarFeedbackLogin('Digite um e-mail válido para continuar.', 'erro');
+        if (campoEmail) campoEmail.focus();
+        return;
+    }
+    if (!senha) {
+        mostrarFeedbackLogin('Digite sua senha para continuar.', 'erro');
+        if (campoSenha) campoSenha.focus();
+        return;
+    }
+    // Só em Criar conta: a senha só vai ao servidor com os 5 requisitos
+    if (modo === 'criar' && !senhaCumpreRequisitos(senha)) {
+        atualizarChecklistSenha();
+        return;
+    }
+    if (macrusCaptchaExigido && !macrusCaptchaToken) {
+        mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
+        return;
+    }
+
+    ocultarSenha();
+    macrusLoginEmAndamento = true;
+    if (btnLogin) { btnLogin.disabled = true; btnLogin.textContent = 'Aguarde...'; }
+    mostrarFeedbackLogin('', 'info');
+
+    try {
+        var resposta = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ modo: modo, email: email, password: senha, captchaToken: macrusCaptchaToken })
+        });
+        var dados = {};
+        try { dados = await resposta.json(); } catch (e) { dados = {}; }
+        macrusCaptchaToken = null;
+
+        if (resposta.ok && dados.ok) {
+            if (campoSenha) campoSenha.value = '';
+            if (dados.sessao) {
+                await supabase.auth.setSession({
+                    access_token: dados.sessao.access_token,
+                    refresh_token: dados.sessao.refresh_token
+                });
+                mostrarFeedbackLogin(modo === 'criar' ? 'Conta criada. Bem-vindo ao Macrus!' : 'Login realizado. Bem-vindo ao Macrus!', 'sucesso');
+                go('dashboard');
+            } else {
+                mostrarFeedbackLogin('Verifique seu e-mail para confirmar a conta e depois tente entrar. Confira também a pasta de spam.', 'info');
+                trocarAbaLogin('entrar');
+            }
+            return;
+        }
+
+        if (dados.captchaExigido) await mostrarCaptcha();
+
+        if (dados.bloqueado) {
+            mostrarFeedbackLogin('Você excedeu o limite de tentativas. Volte em 1 hora.', 'erro');
+            if (btnLogin) btnLogin.disabled = true;
+            return;
+        }
+        if (dados.erro === 'credencial' && typeof dados.tentativasRestantes === 'number') {
+            // Só a contagem vinda do servidor, sem mensagem genérica de erro
+            mostrarFeedbackLogin(
+                dados.tentativasRestantes === 1
+                    ? 'Você tem 1 tentativa restante.'
+                    : 'Você tem ' + dados.tentativasRestantes + ' tentativas restantes.',
+                'erro'
+            );
+            return;
+        }
+        if (dados.erro === 'confirmar_email') {
+            mostrarFeedbackLogin('Confirme seu e-mail pelo link que enviamos e depois tente entrar.', 'info');
+            return;
+        }
+        if (dados.erro === 'senha_fraca') {
+            mostrarFeedbackLogin('Sua senha ainda não cumpre todos os requisitos.', 'erro');
+            atualizarChecklistSenha();
+            return;
+        }
+        if (dados.erro === 'captcha') {
+            mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
+            return;
+        }
+        mostrarFeedbackLogin('Não foi possível continuar agora. Verifique sua conexão e tente novamente.', 'erro');
+    } catch (err) {
+        console.error('Erro de conexão no login:', err && err.message ? err.message : err);
+        mostrarFeedbackLogin('Não foi possível continuar agora. Verifique sua conexão e tente novamente.', 'erro');
+    } finally {
+        macrusLoginEmAndamento = false;
+        var bloqueado = btnLogin && btnLogin.disabled && document.getElementById('loginFeedback')
+            && document.getElementById('loginFeedback').textContent.indexOf('excedeu o limite') !== -1;
+        if (!bloqueado) atualizarBotaoLogin();
+        else if (btnLogin) btnLogin.textContent = modo === 'criar' ? 'Criar conta' : 'Entrar';
+    }
+}
+
+// Checklist ao digitar e Enter para enviar (não há <form> na tela)
+document.addEventListener('input', function (event) {
+    if (event.target && event.target.id === 'loginSenha') atualizarChecklistSenha();
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    var id = event.target && event.target.id;
+    if (id === 'loginEmail' || id === 'loginSenha') submitLogin(event);
+});
+document.addEventListener('DOMContentLoaded', function () {
+    trocarAbaLogin('entrar');
+});
