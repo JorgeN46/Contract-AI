@@ -95,7 +95,7 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
     model: modelo,
     messages: [{ role: 'system', content: systemInstruction }, ...messages],
     stream: true,
-    max_tokens: 7000,
+    max_tokens: 12000,
     temperature: 0.5,
     stream_options: { include_usage: true }
   });
