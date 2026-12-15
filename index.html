@@ -30,6 +30,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  // Worker do PDF.js na mesma versão da biblioteca. Sem isto, a extração
+  // dependia de um fallback frágil e falhava em silêncio em alguns navegadores.
+  if (typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
 
 <!-- KaTeX para fórmulas -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
@@ -1876,6 +1883,8 @@ document.getElementById('attachMenu').classList.remove('open');
 
 var arquivoAnexado = null;
 var textoArquivoExtraido = "";
+var extracaoEmAndamento = false;
+var extracaoFalhou = false;
 var conversaAtual = []; 
 var isDriveFile = false;
 
@@ -1885,19 +1894,120 @@ var imagensAnexadas = [];
 // Variável para controlar o cancelamento da resposta da IA
 let controllerResposta = null;
 
+function extensaoArquivo(nome){
+  var partes = String(nome || '').toLowerCase().split('.');
+  return partes.length > 1 ? partes.pop() : '';
+}
+
+async function extrairTextoArquivo(file){
+  var ext = extensaoArquivo(file.name);
+  var tipo = file.type || '';
+  var ehImagem = tipo.startsWith('image/') || ['png','jpg','jpeg','gif','webp'].includes(ext);
+  var ehPDF = tipo === 'application/pdf' || ext === 'pdf';
+  var ehDOCX = ext === 'docx' || tipo === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  var ehTXT = ext === 'txt' || tipo === 'text/plain';
+
+  // 1. IMAGEM: guarda a imagem para a IA e tenta OCR como apoio.
+  // Se o OCR falhar, a imagem continua anexada e é enviada; não bloqueia.
+  if (ehImagem) {
+      var dataUrl = await new Promise(function(resolve, reject){
+          var reader = new FileReader();
+          reader.onload = function(e){
+              var img = new Image();
+              img.onload = function(){
+                  var canvas = document.createElement('canvas');
+                  var MAX_WIDTH = 1200, MAX_HEIGHT = 1200;
+                  var width = img.width, height = img.height;
+                  if (width > height) { if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; } }
+                  else { if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; } }
+                  canvas.width = width; canvas.height = height;
+                  var ctx = canvas.getContext("2d");
+                  ctx.drawImage(img, 0, 0, width, height);
+                  resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.7), canvas: canvas });
+              };
+              img.onerror = reject;
+              img.src = e.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+      });
+      imagensAnexadas.push(dataUrl.dataUrl);
+      try {
+          var ocr = await Tesseract.recognize(dataUrl.canvas, 'por');
+          var textoOcr = (ocr && ocr.data && ocr.data.text || '').trim();
+          return textoOcr ? `\n--- Texto Extraído da Imagem (${file.name}) ---\n${textoOcr}` : '';
+      } catch (errOcr) {
+          console.error('Erro no OCR da imagem (a imagem segue anexada):', errOcr && errOcr.message);
+          return '';
+      }
+  }
+
+  // 2. PDF: texto puro, com OCR de reserva se for escaneado.
+  if (ehPDF) {
+      if (typeof pdfjsLib === 'undefined') throw new Error('leitor de PDF não carregou');
+      var bufferPdf = await file.arrayBuffer();
+      var pdf = await pdfjsLib.getDocument(new Uint8Array(bufferPdf)).promise;
+      var fullText = '';
+      var textoUtil = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(function(item){ return item.str; }).join(' ')
+              .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim();
+          textoUtil += pageText;
+          fullText += `\n--- ${file.name} - Pág ${i} ---\n${pageText}`;
+      }
+      if (textoUtil.trim().length < 50) {
+          // PDF escaneado: OCR página a página (limite de 20, avisado no texto).
+          var limiteOcr = Math.min(pdf.numPages, 20);
+          var textoOcrPdf = '';
+          for (let i = 1; i <= limiteOcr; i++) {
+              const page = await pdf.getPage(i);
+              const viewport = page.getViewport({ scale: 2.0 });
+              const canvas = document.createElement('canvas');
+              canvas.height = viewport.height;
+              canvas.width = viewport.width;
+              await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+              const resultado = await Tesseract.recognize(canvas, 'por');
+              var textoPagina = (resultado && resultado.data && resultado.data.text || '').trim();
+              textoOcrPdf += textoPagina;
+              fullText += `\n--- ${file.name} - Pág ${i} (OCR) ---\n${textoPagina}`;
+          }
+          if (pdf.numPages > limiteOcr) {
+              fullText += `\n--- Aviso: PDF escaneado com ${pdf.numPages} páginas; OCR limitado às primeiras ${limiteOcr}. ---`;
+          }
+          if (textoOcrPdf.trim().length < 50) throw new Error('não foi possível ler texto deste PDF (escaneado, protegido ou vazio)');
+      }
+      return fullText;
+  }
+
+  // 3. DOCX: Mammoth, só texto puro (nunca HTML do documento na tela).
+  if (ehDOCX) {
+      if (typeof mammoth === 'undefined') throw new Error('leitor de Word não carregou');
+      var bufferDocx = await file.arrayBuffer();
+      var resultadoDocx = await mammoth.extractRawText({ arrayBuffer: bufferDocx });
+      var textoDocx = (resultadoDocx && resultadoDocx.value || '').trim();
+      if (textoDocx.length < 50) throw new Error('não foi possível ler texto deste Word (vazio ou protegido)');
+      return `\n--- ${file.name} ---\n${textoDocx}`;
+  }
+
+  // 4. TXT
+  if (ehTXT) {
+      var textoTxt = (await file.text()).trim();
+      if (textoTxt.length < 50) throw new Error('arquivo de texto vazio ou muito curto');
+      return `\n--- ${file.name} ---\n${textoTxt}`;
+  }
+
+  throw new Error('formato não suportado (use PDF, Word .docx, .txt ou imagem)');
+}
+
 function aoSelecionarArquivo(input){
   if(!input.files || input.files.length === 0) return;
 
-  if (typeof pdfjsLib === 'undefined') {
-      mostrarToast('O leitor de PDF ainda está carregando. Aguarde 2 segundos.', 'aviso');
-      input.value = '';
-      return;
-  }
-
   var files = Array.from(input.files);
-  var numImages = files.filter(f => f.type.startsWith('image/')).length;
-  
-  if (numImages > 0) isImageAttached = true;
+  var numImages = files.filter(function(f){
+      return (f.type || '').startsWith('image/') || ['png','jpg','jpeg','gif','webp'].includes(extensaoArquivo(f.name));
+  }).length;
 
   if (imagensAnexadas.length + numImages > 10) {
       mostrarToast('Limite excedido: você pode anexar no máximo 10 imagens por vez.', 'aviso');
@@ -1905,12 +2015,12 @@ function aoSelecionarArquivo(input){
       return;
   }
 
-  var nomes = files.map(f => f.name);
-  var totalArquivos = files.length;
-  arquivoAnexado = totalArquivos > 1 ? totalArquivos + ' arquivos anexados' : nomes[0];
-  textoArquivoExtraido = ""; 
-  
-  // Atualiza o preview visual do anexo
+  arquivoAnexado = files.length > 1 ? files.length + ' arquivos anexados' : files[0].name;
+  textoArquivoExtraido = "";
+  extracaoFalhou = false;
+  extracaoEmAndamento = true;
+  if (numImages > 0) isImageAttached = true;
+
   const container = document.getElementById('attachPreviewContainer');
   if (container) {
       container.innerHTML = `
@@ -1921,108 +2031,41 @@ function aoSelecionarArquivo(input){
       `;
       container.style.display = 'flex';
   }
+  mostrarToast('Lendo o arquivo… aguarde terminar para enviar.', 'info');
 
-  var promises = files.map(function(file) {
-      return new Promise(function(resolve) {
-          // ==========================================
-          // 1. PROCESSAMENTO DE IMAGEM (OCR DIRETO)
-          // ==========================================
-          if (file.type.startsWith('image/')) {
-              var reader = new FileReader();
-              reader.onload = function(e) {
-                  var img = new Image();
-                  img.onload = function() {
-                      var canvas = document.createElement('canvas');
-                      var MAX_WIDTH = 1200, MAX_HEIGHT = 1200;
-                      var width = img.width, height = img.height;
+  Promise.all(files.map(function(file){
+      return extrairTextoArquivo(file)
+          .then(function(texto){ return { ok: true, texto: texto }; })
+          .catch(function(err){
+              // Log do erro real, sem conteúdo do documento e sem nome do arquivo.
+              console.error('Falha ao extrair arquivo .' + extensaoArquivo(file.name) + ':', err && err.message);
+              return { ok: false, nome: file.name, motivo: (err && err.message) || 'erro desconhecido' };
+          });
+  })).then(function(resultados){
+      extracaoEmAndamento = false;
+      var falhas = resultados.filter(function(r){ return !r.ok; });
+      textoArquivoExtraido = resultados.filter(function(r){ return r.ok; })
+          .map(function(r){ return r.texto; }).join('\n\n');
 
-                      if (width > height) { if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; } } 
-                      else { if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; } }
-                      
-                      canvas.width = width; canvas.height = height;
-                      var ctx = canvas.getContext("2d");
-                      ctx.drawImage(img, 0, 0, width, height);
-                      
-                      var dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-                      imagensAnexadas.push(dataUrl);
-
-                      // 👇 Roda o OCR na imagem para que a IA (mesmo as de texto) possa ler
-                      Tesseract.recognize(canvas, 'por')
-                        .then(({ data: { text } }) => {
-                            resolve(`\n--- Texto Extraído da Imagem (${file.name}) ---\n${text}`);
-                        }).catch(err => {
-                            console.error("Erro no OCR da imagem:", err);
-                            resolve(`\n--- Imagem Anexada: ${file.name} (Erro ao ler texto) ---`);
-                        });
-                  };
-                  img.src = e.target.result;
-              };
-              reader.readAsDataURL(file);
-              
-          // ==========================================
-          // 2. PROCESSAMENTO DE PDF (TEXTO PURO + OCR DE RESERVA)
-          // ==========================================
-          } else if (file.type === 'application/pdf') {
-               var reader = new FileReader();
-               reader.onload = function() {
-                   pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(async function(pdf) {
-                       let fullText = "";
-                       let isScanned = true; // Assumimos que é escaneado até provar o contrário
-
-                       // Tenta extrair texto normal
-                       for (let i = 1; i <= pdf.numPages; i++) {
-                           const page = await pdf.getPage(i);
-                           const textContent = await page.getTextContent();
-                           const pageText = textContent.items.map(s => s.str).join(' ').trim();
-                           
-                           // Se tiver mais de 20 caracteres, não é escaneado
-                           if (pageText.length > 20) isScanned = false;
-                           
-                           fullText += `\n--- ${file.name} - Pág ${i+1} ---\n${pageText.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ')}`;
-                       }
-
-                       // 👇 SE FOR ESCANEADO, RODA OCR EM CADA PÁGINA
-                       if (isScanned || fullText.replace(/---.*---/g, '').trim().length < 50) {
-                           console.log("PDF parece ser escaneado. Iniciando OCR...");
-                           fullText = `\n--- ${file.name} (PDF Escaneado - Transcrito via OCR) ---\n`;
-                           
-                           for (let i = 1; i <= Math.min(pdf.numPages, 20); i++) { // Limita a 20 pág. para não travar
-                               const page = await pdf.getPage(i);
-                               const viewport = page.getViewport({ scale: 2.0 });
-                               const canvas = document.createElement('canvas');
-                               const context = canvas.getContext('2d');
-                               canvas.height = viewport.height;
-                               canvas.width = viewport.width;
-
-                               await page.render({ canvasContext: context, viewport: viewport }).promise;
-                               const { data: { text } } = await Tesseract.recognize(canvas, 'por');
-                               fullText += `\n--- Página ${i} ---\n${text}`;
-                           }
-                       }
-
-                       resolve(fullText);
-                   }).catch(err => {
-                       resolve(`\n--- ${file.name} ---\n(PDF inválido ou protegido)`);
-                   });
-               };
-               reader.readAsArrayBuffer(file);
-
-          // ==========================================
-          // 3. OUTROS ARQUIVOS (WORD, TXT)
-          // ==========================================
-          } else {
-              resolve(`\n--- ${file.name} ---\n(Arquivo processado)`);
+      if (falhas.length > 0) {
+          extracaoFalhou = true;
+          mostrarToast('Não consegui ler ' + falhas.map(function(f){ return f.nome; }).join(', ') +
+              ' (' + falhas[0].motivo + '). Remova o anexo e tente outro arquivo — o envio fica bloqueado para a IA não analisar sem o documento.', 'erro');
+          if (container) {
+              container.innerHTML = `
+                  <div class="attach-card" title="${arquivoAnexado}">
+                      <span class="file-icon">⚠️</span>
+                      <button class="attach-remove" onclick="removerAnexo()">×</button>
+                  </div>
+              `;
           }
-      });
-  });
+          return;
+      }
 
-  Promise.all(promises).then(function(texts) {
-      textoArquivoExtraido = texts.join('\n\n');
-      mostrarToast('Arquivo pronto para análise.', 'sucesso');
-      
-      // Atualiza o card visual para "Pronto"
+      var totalCaracteres = textoArquivoExtraido.replace(/\s+/g, ' ').trim().length;
+      mostrarToast('Arquivo pronto para análise (' + totalCaracteres.toLocaleString('pt-BR') + ' caracteres lidos).', 'sucesso');
       if (container) {
-          let previewHTML = files[0].type.startsWith('image/') ? `<img src="${imagensAnexadas[imagensAnexadas.length-1]}" alt="Preview">` : `<span class="file-icon">${ICONES_MACRUS.arquivo}</span>`;
+          let previewHTML = numImages > 0 && imagensAnexadas.length > 0 ? `<img src="${imagensAnexadas[imagensAnexadas.length-1]}" alt="Preview">` : `<span class="file-icon">${ICONES_MACRUS.arquivo}</span>`;
           container.innerHTML = `
               <div class="attach-card" title="${arquivoAnexado}">
                   ${previewHTML}
@@ -2031,12 +2074,14 @@ function aoSelecionarArquivo(input){
           `;
       }
   });
-  
+
   input.value = '';
 }
 function removerAnexo(){
   arquivoAnexado = null;
-  textoArquivoExtraido = ""; 
+  textoArquivoExtraido = "";
+  extracaoEmAndamento = false;
+  extracaoFalhou = false;
   imagensAnexadas = []; 
   isImageAttached = false; 
   isDriveFile = false; 
@@ -2598,6 +2643,14 @@ document.getElementById('cameraInput').click();
 document.getElementById('attachMenu').classList.remove('open');
 }
 function enviarMensagem(){
+  if (extracaoEmAndamento) {
+      mostrarToast('Ainda estou lendo o arquivo anexado. Aguarde terminar para enviar.', 'aviso');
+      return;
+  }
+  if (extracaoFalhou) {
+      mostrarToast('O arquivo anexado não pôde ser lido. Remova o anexo e tente outro arquivo antes de enviar.', 'erro');
+      return;
+  }
   var inp = document.querySelector('.chat-input');
   var texto = inp.value.trim();
 
@@ -3780,10 +3833,15 @@ async function baixarArquivoDrive(fileId, fileName, token, btnElement) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
       const pageText = textContent.items.map(s => s.str).join(' ');
-      fullText += `\n--- ${fileName} - Página ${i+1} ---\n${pageText.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim()}`;
+      fullText += `\n--- ${fileName} - Página ${i} ---\n${pageText.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').trim()}`;
+    }
+
+    if (fullText.replace(/---.*---/g, '').trim().length < 50) {
+      throw new Error('não foi possível ler texto deste PDF do Drive (escaneado, protegido ou vazio)');
     }
 
     // 3. Configura o arquivo no chat (igual ao upload manual)
+    extracaoFalhou = false;
     arquivoAnexado = fileName;
     textoArquivoExtraido = fullText;
     isImageAttached = false;
