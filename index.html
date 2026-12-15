@@ -1814,7 +1814,7 @@ async function carregarConversa(id){
           btnClausulas.style.color = '#4fd1c5';
           btnClausulas.onclick = function(e) {
               e.stopPropagation();
-              mostrarClausulasNoDrawer(textoSemBotoes(div));
+              divMensagemAtual = this.closest('.msg'); mostrarClausulasNoDrawer(textoSemBotoes(divMensagemAtual));
           };
           actions.appendChild(btnClausulas);
 
@@ -1826,7 +1826,7 @@ async function carregarConversa(id){
           btnFontes.style.color = '#f59e0b';
           btnFontes.onclick = function(e) {
               e.stopPropagation();
-              mostrarFontesNoDrawer(fontesDaMensagem(div));
+              divMensagemAtual = this.closest('.msg'); mostrarFontesNoDrawer(fontesDaMensagem(divMensagemAtual));
           };
           actions.appendChild(btnFontes);
 
@@ -2228,7 +2228,7 @@ function adicionarMensagemIA(texto) {
   btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
   btnClausulas.style.borderColor = '#4fd1c5';
   btnClausulas.style.color = '#4fd1c5';
-  btnClausulas.onclick = function(e) { e.stopPropagation(); mostrarClausulasNoDrawer(textoSemBotoes(div)); };
+  btnClausulas.onclick = function(e) { e.stopPropagation(); divMensagemAtual = this.closest('.msg'); mostrarClausulasNoDrawer(textoSemBotoes(divMensagemAtual)); };
   actions.appendChild(btnClausulas);
 
   var btnFontes = document.createElement('button');
@@ -2237,7 +2237,7 @@ function adicionarMensagemIA(texto) {
   btnFontes.style.background = 'rgba(245, 158, 11, 0.15)';
   btnFontes.style.borderColor = '#f59e0b';
   btnFontes.style.color = '#f59e0b';
-  btnFontes.onclick = function(e) { e.stopPropagation(); mostrarFontesNoDrawer(fontesDaMensagem(div)); };
+  btnFontes.onclick = function(e) { e.stopPropagation(); divMensagemAtual = this.closest('.msg'); mostrarFontesNoDrawer(fontesDaMensagem(divMensagemAtual)); };
   actions.appendChild(btnFontes);
 
   div.appendChild(actions);
@@ -2308,6 +2308,7 @@ function limparBastidor(texto){
     .replace(/planoalto\.gov\.br/g, 'planalto.gov.br');
 }
 var fontesUltimaResposta = [];
+var divMensagemAtual = null; // variável global: mensagem que os botões Fontes/Cláusulas leem
 function extrairFontes(texto){
   var m = String(texto || '').match(/<FONTES_CONSULTADAS>([\s\S]*?)<\/FONTES_CONSULTADAS>/);
   if (!m) return [];
@@ -2593,7 +2594,7 @@ async function chamarIA(mensagemUsuario){
         btnClausulas.style.color = '#4fd1c5';
         btnClausulas.onclick = function(e) { 
             e.stopPropagation(); 
-            mostrarClausulasNoDrawer(textoFinalLimpo); 
+            divMensagemAtual = this.closest('.msg'); mostrarClausulasNoDrawer(textoSemBotoes(divMensagemAtual)); 
         };
         actions.appendChild(btnClausulas);
 
@@ -2605,7 +2606,7 @@ async function chamarIA(mensagemUsuario){
         btnFontes.style.color = '#f59e0b';
         btnFontes.onclick = function(e) { 
             e.stopPropagation(); 
-            mostrarFontesNoDrawer(fontesDaMensagem(divTemp));
+            divMensagemAtual = this.closest('.msg'); mostrarFontesNoDrawer(fontesDaMensagem(divMensagemAtual));
         };
         actions.appendChild(btnFontes);
     }
