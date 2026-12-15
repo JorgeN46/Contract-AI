@@ -523,7 +523,7 @@
 </button>
 
 
-<div style="display:flex;gap:8px;justify-content:center;margin:0 auto 8px"><button id="btnContratos" onclick="abrirContratos()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Contratos</button><button id="btnPlaybook" onclick="abrirPlaybook()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Playbook</button></div>
+<div style="display:flex;gap:8px;justify-content:center;margin:0 auto 8px;position:relative;z-index:50"><button id="btnContratos" onclick="abrirContratos()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Contratos</button><button id="btnPlaybook" onclick="abrirPlaybook()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Playbook</button></div>
 <div id="planoSaldoChip" onclick="go('settings-planos'); carregarDadosPlano();" title="Ver planos e créditos" style="display:none;align-self:center;margin:0 auto 8px;padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer;width:fit-content"></div>
 <div class="chat-bar">
     <button class="chat-plus" title="Anexar" onclick="toggleAttachMenu(event)">+</button>
@@ -2328,6 +2328,8 @@ function limparBastidor(texto){
     .replace(/<TOKENS_INFO>[\s\S]*?<\/TOKENS_INFO>/g, '')
     .replace(/<MODEL_USED>[\s\S]*?<\/MODEL_USED>/g, '')
     .replace(/<ERROR_DEV_MODE>[\s\S]*?<\/ERROR_DEV_MODE>/g, '')
+    .replace(/<FONTES_CONSULTADAS>[\s\S]*?<\/FONTES_CONSULTADAS>/g, '')
+    .replace(/<\/?(playbook|system|instrucao|instrução)[^>]*>/gi, '')
     .replace(/planoalto\.gov\.br/g, 'planalto.gov.br');
 }
 var fontesUltimaResposta = [];
@@ -2423,11 +2425,11 @@ function mostrarFontesNoDrawer(fontes){
       var div = document.createElement('div');
       div.style.cssText = 'background:rgba(245,158,11,0.08);border-left:3px solid #f59e0b;padding:10px;margin-bottom:10px;border-radius:4px;';
       var nome = document.createElement('div');
-      nome.textContent = (f.norma || 'Fonte oficial') + (f.citacao ? ' — ' + f.citacao : '');
+      nome.textContent = String((f.norma || 'Fonte oficial') + (f.citacao ? ' — ' + f.citacao : '')).replace(/\*\*/g, '').replace(/^#+\s*/, '');
       div.appendChild(nome);
       if (f.texto) {
         var trecho = document.createElement('div');
-        trecho.textContent = '"' + f.texto + '"';
+        trecho.textContent = '"' + String(f.texto).replace(/\*\*/g, '') + '"';
         trecho.style.cssText = 'font-size:12px;opacity:0.85;margin-top:4px;';
         div.appendChild(trecho);
       }
