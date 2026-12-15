@@ -284,6 +284,8 @@ async function mostrarCaptcha() {
             macrusCaptchaWidgetId = window.turnstile.render('#turnstileWidget', {
                 sitekey: siteKey,
                 theme: 'dark',
+                retry: 'never',
+                'refresh-expired': 'manual',
                 callback: function (token) { var jaTinha = !!macrusCaptchaToken; macrusCaptchaToken = token; if (!jaTinha && !macrusLoginEmAndamento) { mostrarFeedbackLogin('Verificação concluída. Enviando...', 'info'); setTimeout(function(){ submitLogin(); }, 300); } },
                 'expired-callback': function () { macrusCaptchaToken = null; },
                 'error-callback': function (codigo) { macrusCaptchaToken = null; mostrarFeedbackLogin('Verificação de segurança indisponível (código ' + (codigo || 'desconhecido') + ').', 'erro'); }
