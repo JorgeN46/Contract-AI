@@ -484,7 +484,11 @@
 <button class="sidebar-close" onclick="toggleSidebar()">×</button>
 </div>
 </div>
-<div style="padding: 16px 20px 0;">
+<div style="padding: 16px 20px 0; display:flex; gap:8px;">
+  <button id="btnContratos" onclick="toggleSidebar(); abrirContratos();" style="flex:1;padding:9px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);font-size:13px;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Contratos</button>
+  <button id="btnPlaybook" onclick="toggleSidebar(); abrirPlaybook();" style="flex:1;padding:9px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);font-size:13px;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="m9 10 2 2 4-4"/></svg>Playbook</button>
+</div>
+<div style="padding: 10px 20px 0;">
   <button onclick="novoChat(); toggleSidebar();" class="btn btn-primary" style="width:100%; padding:10px; font-size:14px; display:flex; justify-content:center; align-items:center; gap:8px;">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
     Nova Conversa
@@ -526,8 +530,6 @@
 <div id="planoSaldoChip" onclick="go('settings-planos'); carregarDadosPlano();" title="Ver planos e créditos" style="display:none;align-self:center;margin:0 auto 8px;padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer;width:fit-content"></div>
 <div class="chat-bar">
     <button class="chat-plus" title="Anexar" onclick="toggleAttachMenu(event)">+</button>
-    <button id="btnContratos" onclick="abrirContratos()" title="Fluxo de contratos" style="padding:5px 10px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer;flex-shrink:0">Contratos</button>
-    <button id="btnPlaybook" onclick="abrirPlaybook()" title="Playbook de cláusulas" style="padding:5px 10px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer;flex-shrink:0">Playbook</button>
     
     <!-- BOTÃO DO DEV MODE / SELETOR DE MODELOS -->
     <button
@@ -866,7 +868,7 @@ Câmera
   <h3 style="font-size:18px; margin-bottom:16px;">Faça Upgrade e acelere sua produtividade</h3>
   
   <!-- Plano Essencial -->
-  <div class="card" style="margin-bottom: 16px; display:flex; flex-direction:column;">
+  <div class="card" id="cardPlanoEssencial" style="margin-bottom: 16px; display:flex; flex-direction:column;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <h4 style="color:#fff; font-size:18px; margin-bottom:4px;">Plano Essencial</h4>
         <span style="color:#4fd1c5; font-size:12px; background:rgba(79,209,197,0.1); padding:4px 8px; border-radius:6px; border:1px solid rgba(79,209,197,0.3);">Recomendado</span>
@@ -885,7 +887,7 @@ Câmera
   </div>
 
   <!-- Plano Profissional -->
-  <div class="card" style="margin-bottom: 16px; display:flex; flex-direction:column;">
+  <div class="card" id="cardPlanoProfissional" style="margin-bottom: 16px; display:flex; flex-direction:column;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <h4 style="color:#fff; font-size:18px; margin-bottom:4px;">Plano Profissional</h4>
         <span style="color:#f59e0b; font-size:12px; background:rgba(245,158,11,0.1); padding:4px 8px; border-radius:6px; border:1px solid rgba(245,158,11,0.3);">Máximo Poder</span>
@@ -4660,10 +4662,13 @@ function atualizarBotoesPlanos(planoAtual){
      ['btnPlanoProfissional','profissional','Assinar por R$ 119,90/mês']].forEach(function(item){
         const btn = document.getElementById(item[0]);
         if (!btn) return;
+        const cardPlano = btn.closest('.card'); if (cardPlano) cardPlano.style.display = '';
         if (planoAtual === item[1]) {
             btn.disabled = true; btn.textContent = '✓ Plano atual'; btn.style.opacity = '0.6'; btn.style.cursor = 'default';
         } else if ((ordem[planoAtual] || 0) > ordem[item[1]]) {
-            btn.disabled = false; btn.textContent = 'Fazer downgrade'; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+            // Sem downgrade: plano inferior só aparece se o atual for desativado (free).
+            const card = btn.closest('.card'); if (card) card.style.display = 'none';
+            btn.disabled = true;
         } else {
             btn.disabled = false; btn.textContent = item[2]; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
         }
@@ -4677,7 +4682,8 @@ async function irParaCheckout(priceId, planoDestino) {
         return;
     }
     if (planoDestino && (ordem[planoAtual] || 0) > (ordem[planoDestino] || 0)) {
-        if (!confirm('Você está no plano ' + planoAtual + ' e vai fazer downgrade para ' + planoDestino + ', com menos créditos e modelos. Confirmar?')) return;
+        mostrarToast('Você já tem um plano superior ativo. Para trocar, desative o plano atual primeiro.', 'aviso');
+        return;
     }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return mostrarToast('Faça login para assinar.', 'aviso');;
