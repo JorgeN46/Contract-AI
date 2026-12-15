@@ -144,7 +144,8 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const captchaExigido = falhasPar.total >= 1;
+    // Ordem pedida por Atonio: criar conta vai direto ao Supabase; captcha so no entrar apos erro.
+    const captchaExigido = modo !== 'criar' && falhasPar.total >= 1;
     if (captchaExigido) {
       const captchaOk = await verificarTurnstile(captchaToken, ip);
       if (!captchaOk) {
