@@ -323,7 +323,7 @@ async function submitLogin(event) {
         atualizarChecklistSenha();
         return;
     }
-    if (macrusCaptchaExigido && !macrusCaptchaToken) {
+    if (modo !== 'criar' && macrusCaptchaExigido && !macrusCaptchaToken) {
         mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
         return;
     }
