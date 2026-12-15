@@ -1841,6 +1841,11 @@ async function carregarConversa(id){
               divMensagemAtual = this.closest('.msg'); mostrarFontesNoDrawer(fontesDaMensagem(divMensagemAtual));
           };
           actions.appendChild(btnFontes);
+          var btnRedline = document.createElement('button');
+          btnRedline.className = 'msg-action-btn btn-extra';
+          btnRedline.textContent = 'Redline';
+          btnRedline.onclick = function(e) { e.stopPropagation(); divMensagemAtual = this.closest('.msg'); baixarRedline(divMensagemAtual); };
+          actions.appendChild(btnRedline);
 
           div.appendChild(actions);
         }
@@ -2251,6 +2256,11 @@ function adicionarMensagemIA(texto) {
   btnFontes.style.color = '#f59e0b';
   btnFontes.onclick = function(e) { e.stopPropagation(); divMensagemAtual = this.closest('.msg'); mostrarFontesNoDrawer(fontesDaMensagem(divMensagemAtual)); };
   actions.appendChild(btnFontes);
+  var btnRedline = document.createElement('button');
+  btnRedline.className = 'msg-action-btn btn-extra';
+  btnRedline.textContent = 'Redline';
+  btnRedline.onclick = function(e) { e.stopPropagation(); divMensagemAtual = this.closest('.msg'); baixarRedline(divMensagemAtual); };
+  actions.appendChild(btnRedline);
 
   div.appendChild(actions);
   area.appendChild(div);
@@ -2335,6 +2345,17 @@ function fontesDaMensagem(div){
   });
   return links;
 }
+function baixarRedline(elemento){
+  var texto = textoSemBotoes(elemento);
+  var linhas = texto.split(/\n+/).filter(function(l){ return /^(🔴|🟠|🟡|✅)/.test(l.trim()) || /reescrita/i.test(l); });
+  var corpo = linhas.length ? linhas.map(function(l){
+    var esc = l.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    return /^✅|reescrita/i.test(l.trim()) ? '<p><ins style="color:green">' + esc + '</ins></p>' : '<p><del style="color:red">' + esc + '</del></p>';
+  }).join('') : '<p>' + texto.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</p>';
+  var blob = new Blob(['<html><head><meta charset="utf-8"></head><body><h2>Redline — Macrus</h2>' + corpo + '</body></html>'], {type:'application/msword'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'redline-macrus.doc'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
 function mostrarFontesNoDrawer(fontes){
   var conteudo = document.getElementById('drawerContent');
   conteudo.innerHTML = '';
@@ -2357,7 +2378,7 @@ function mostrarFontesNoDrawer(fontes){
         trecho.style.cssText = 'font-size:12px;opacity:0.85;margin-top:4px;';
         div.appendChild(trecho);
       }
-      if (f.link && /^https:\/\/([a-z0-9-]+\.)*(planalto\.gov\.br|normas\.leg\.br|senado\.leg\.br|camara\.leg\.br)\//i.test(f.link)) {
+      if (f.link && /^https:\/\/([a-z0-9-]+\.)*(planalto\.gov\.br|normas\.leg\.br|senado\.leg\.br|camara\.leg\.br|eur-lex\.europa\.eu|legislation\.gov\.uk|uscode\.house\.gov|ftc\.gov|boe\.es|diputados\.gob\.mx|infoleg\.gob\.ar|funcionpublica\.gov\.co|bcn\.cl|gob\.pe|diariodarepublica\.pt|laws-lois\.justice\.gc\.ca|legislation\.gov\.au)\//i.test(f.link)) {
         var a = document.createElement('a');
         a.href = f.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.textContent = f.link; a.style.color = '#7db4ff'; a.style.fontSize = '12px'; a.style.wordBreak = 'break-all';
@@ -2628,6 +2649,11 @@ async function chamarIA(mensagemUsuario){
             divMensagemAtual = this.closest('.msg'); mostrarFontesNoDrawer(fontesDaMensagem(divMensagemAtual));
         };
         actions.appendChild(btnFontes);
+        var btnRedline = document.createElement('button');
+        btnRedline.className = 'msg-action-btn btn-extra';
+        btnRedline.textContent = 'Redline';
+        btnRedline.onclick = function(e) { e.stopPropagation(); divMensagemAtual = this.closest('.msg'); baixarRedline(divMensagemAtual); };
+        actions.appendChild(btnRedline);
     }
     
     // INSERÇÃO DOS BOTÕES NA TELA
