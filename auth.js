@@ -157,8 +157,6 @@ var macrusCaptchaExigido = false;
 var macrusCaptchaToken = null;
 var macrusCaptchaWidgetId = null;
 var macrusTurnstileSiteKey = null;
-var macrusTurnstileScriptPromise = null;
-var macrusCaptchaMontagemPromise = null;
 
 function requisitosSenha(senha) {
     return {
@@ -259,106 +257,42 @@ async function carregarSiteKeyTurnstile() {
 }
 
 function carregarScriptTurnstile() {
-    if (window.turnstile && typeof window.turnstile.render === 'function') {
-        return Promise.resolve();
-    }
-    if (macrusTurnstileScriptPromise) return macrusTurnstileScriptPromise;
-    macrusTurnstileScriptPromise = new Promise(function (resolve, reject) {
+    return new Promise(function (resolve, reject) {
+        if (window.turnstile) return resolve();
         var script = document.createElement('script');
-        var concluido = false;
-        var temporizador = setTimeout(function () {
-            if (concluido) return;
-            concluido = true;
-            macrusTurnstileScriptPromise = null;
-            if (script.parentNode) script.parentNode.removeChild(script);
-            reject(new Error('turnstile'));
-        }, 10000);
-        // O Turnstile só está pronto quando chama este callback; o onload
-        // do script sozinho não garante que window.turnstile.render exista.
-        window.macrusTurnstilePronto = function () {
-            if (concluido) return;
-            concluido = true;
-            clearTimeout(temporizador);
-            resolve();
-        };
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=macrusTurnstilePronto&render=explicit';
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.async = true;
-        script.onerror = function () {
-            if (concluido) return;
-            concluido = true;
-            clearTimeout(temporizador);
-            macrusTurnstileScriptPromise = null;
-            if (script.parentNode) script.parentNode.removeChild(script);
-            reject(new Error('turnstile'));
-        };
+        script.onload = function () { resolve(); };
+        script.onerror = function () { reject(new Error('turnstile')); };
         document.head.appendChild(script);
     });
-    return macrusTurnstileScriptPromise;
 }
 
 async function mostrarCaptcha() {
     macrusCaptchaExigido = true;
     var area = document.getElementById('loginCaptcha');
     if (area) area.hidden = false;
-    if (macrusCaptchaMontagemPromise) return macrusCaptchaMontagemPromise;
-    var montagem = (async function () {
-        var siteKey = await carregarSiteKeyTurnstile();
-        if (!siteKey) {
-            mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
-            return false;
-        }
-        try {
-            await carregarScriptTurnstile();
-            if (!window.turnstile || typeof window.turnstile.render !== 'function') {
-                throw new Error('turnstile');
-            }
-            if (macrusCaptchaWidgetId === null) {
-                var falhouNaMontagem = false;
-                var widgetId = window.turnstile.render('turnstileWidget', {
-                    sitekey: siteKey,
-                    theme: 'dark',
-                    callback: function (token) { macrusCaptchaToken = token; },
-                    'expired-callback': function () { macrusCaptchaToken = null; },
-                    'error-callback': function () {
-                        falhouNaMontagem = true;
-                        macrusCaptchaToken = null;
-                        var idComErro = macrusCaptchaWidgetId;
-                        macrusCaptchaWidgetId = null;
-                        try {
-                            if (idComErro !== null && typeof window.turnstile.remove === 'function') {
-                                window.turnstile.remove(idComErro);
-                            }
-                        } catch (e) { /* widget já removido */ }
-                        mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
-                    }
-                });
-                if (widgetId === undefined || widgetId === null) throw new Error('turnstile');
-                if (falhouNaMontagem) {
-                    try {
-                        if (typeof window.turnstile.remove === 'function') window.turnstile.remove(widgetId);
-                    } catch (e) { /* widget já removido */ }
-                    macrusCaptchaWidgetId = null;
-                    macrusCaptchaToken = null;
-                    return false;
-                }
-                macrusCaptchaWidgetId = widgetId;
-            } else {
-                window.turnstile.reset(macrusCaptchaWidgetId);
-                macrusCaptchaToken = null;
-            }
-            return true;
-        } catch (e) {
-            macrusCaptchaWidgetId = null;
-            macrusCaptchaToken = null;
-            mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
-            return false;
-        }
-    })();
-    macrusCaptchaMontagemPromise = montagem;
+    var siteKey = await carregarSiteKeyTurnstile();
+    if (!siteKey) {
+        mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
+        return;
+    }
     try {
-        return await montagem;
-    } finally {
-        if (macrusCaptchaMontagemPromise === montagem) macrusCaptchaMontagemPromise = null;
+        await carregarScriptTurnstile();
+        if (macrusCaptchaWidgetId === null) {
+            macrusCaptchaWidgetId = window.turnstile.render('turnstileWidget', {
+                sitekey: siteKey,
+                theme: 'dark',
+                callback: function (token) { macrusCaptchaToken = token; },
+                'expired-callback': function () { macrusCaptchaToken = null; },
+                'error-callback': function (codigo) { macrusCaptchaToken = null; mostrarFeedbackLogin('Verificação de segurança indisponível (código ' + (codigo || 'desconhecido') + ').', 'erro'); }
+            });
+        } else {
+            window.turnstile.reset(macrusCaptchaWidgetId);
+            macrusCaptchaToken = null;
+        }
+    } catch (e) {
+        mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
     }
 }
 
@@ -389,15 +323,6 @@ async function submitLogin(event) {
         return;
     }
     if (macrusCaptchaExigido && !macrusCaptchaToken) {
-        if (macrusCaptchaWidgetId === null) {
-            // Widget não montou (ou falhou): tentar montar de novo neste
-            // clique, em vez de deixar a caixa vazia sem saída.
-            var captchaMontouAgora = await mostrarCaptcha();
-            if (captchaMontouAgora) {
-                mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
-            }
-            return;
-        }
         mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
         return;
     }
@@ -433,8 +358,7 @@ async function submitLogin(event) {
             return;
         }
 
-        var captchaMontou = true;
-        if (dados.captchaExigido) captchaMontou = await mostrarCaptcha();
+        if (dados.captchaExigido) await mostrarCaptcha();
 
         if (dados.bloqueado) {
             mostrarFeedbackLogin('Você excedeu o limite de tentativas. Volte em 1 hora.', 'erro');
@@ -461,10 +385,7 @@ async function submitLogin(event) {
             return;
         }
         if (dados.erro === 'captcha') {
-            // Se a montagem falhou, manter o aviso de indisponibilidade.
-            if (captchaMontou) {
-                mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
-            }
+            mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
             return;
         }
         mostrarFeedbackLogin('Não foi possível continuar agora. Verifique sua conexão e tente novamente.', 'erro');
