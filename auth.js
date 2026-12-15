@@ -260,7 +260,8 @@ function carregarScriptTurnstile() {
     return new Promise(function (resolve, reject) {
         if (window.turnstile) return resolve();
         var script = document.createElement('script');
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=macrusTurnstilePronto&render=explicit';
+        window.macrusTurnstilePronto = function () { resolve(); };
         script.async = true;
         script.onload = function () { resolve(); };
         script.onerror = function () { reject(new Error('turnstile')); };
@@ -280,7 +281,7 @@ async function mostrarCaptcha() {
     try {
         await carregarScriptTurnstile();
         if (macrusCaptchaWidgetId === null) {
-            macrusCaptchaWidgetId = window.turnstile.render('turnstileWidget', {
+            macrusCaptchaWidgetId = window.turnstile.render('#turnstileWidget', {
                 sitekey: siteKey,
                 theme: 'dark',
                 callback: function (token) { macrusCaptchaToken = token; },
