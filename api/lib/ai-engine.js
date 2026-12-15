@@ -114,6 +114,8 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
   const decoder = new TextDecoder();
   let tokensInfo = null;
   let buffer = '';
+  let textoAcumulado = '';
+  let finishReason = null;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -131,7 +133,8 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
         try {
           const data = JSON.parse(dataStr);
           const text = data.choices?.[0]?.delta?.content;
-          if (text) res.write(text);
+          if (text) { textoAcumulado += text; res.write(text); }
+          if (data.choices?.[0]?.finish_reason) finishReason = data.choices[0].finish_reason;
           
           // Captura o uso de tokens no último chunk
           if (data.usage) {
@@ -145,6 +148,40 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
         }
       }
     }
+  }
+
+  // Anti-truncamento: se cortou por limite, continua de onde parou (1 vez).
+  if (finishReason === 'length' && textoAcumulado) {
+    console.log('✂️ Resposta truncada por limite; pedindo continuação.');
+    const contMessages = [...messages,
+      { role: 'assistant', content: textoAcumulado },
+      { role: 'user', content: 'Continue exatamente de onde parou, sem repetir nada do que já foi escrito, até concluir todas as seções e o aviso legal.' }];
+    const contBody = JSON.stringify({ model: modelo, messages: [{ role: 'system', content: systemInstruction }, ...contMessages], stream: true, max_tokens: 8000, temperature: 0.5, stream_options: { include_usage: true } });
+    try {
+      const contResp = await fetch(url, { method: 'POST', headers, body: contBody });
+      if (contResp.ok) {
+        const contReader = contResp.body.getReader();
+        let contBuffer = '';
+        while (true) {
+          const { done, value } = await contReader.read();
+          if (done) break;
+          contBuffer += decoder.decode(value, { stream: true });
+          const contLines = contBuffer.split('\n');
+          contBuffer = contLines.pop();
+          for (const line of contLines) {
+            if (!line.startsWith('data: ')) continue;
+            const dataStr = line.replace('data: ', '').trim();
+            if (dataStr === '[DONE]') continue;
+            try {
+              const data = JSON.parse(dataStr);
+              const text = data.choices?.[0]?.delta?.content;
+              if (text) res.write(text);
+              if (data.usage && tokensInfo) tokensInfo.output += data.usage.completion_tokens || 0;
+            } catch (e) { /* chunk parcial */ }
+          }
+        }
+      }
+    } catch (e) { console.error('Falha na continuação:', e.message); }
   }
 
   if (Array.isArray(fontesConsultadas) && fontesConsultadas.length > 0) {

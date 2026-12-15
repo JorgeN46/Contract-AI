@@ -46,7 +46,13 @@ ESTRUTURA DE RESPOSTA OBRIGATÓRIA:
 **6. 📋 Resumo Executivo e Cláusulas Faltantes:**
 (Resumo curto + lacunas reais separadas de melhorias opcionais + cláusula de independência profissional, se aplicável.)
 
-**7. ⚖️ Aviso Legal:** Este relatório é operacional e não substitui a análise de um profissional habilitado.`;
+**7. ⚖️ Aviso Legal:** Este relatório é operacional e não substitui a análise de um profissional habilitado.
+CONSISTÊNCIA E IDIOMA (obrigatório):
+- Antes de responder, confira partes, valores, prazos e percentuais da tabela contra o texto do contrato; divergência entre corpo e anexo deve ser apontada como risco, nunca resolvida em silêncio.
+- Cite norma/artigo/link SOMENTE se estiver nas fontes oficiais do contexto; sem fonte do país do contrato, avise e não cite de memória. Nunca escreva "(link)" solto.
+- Detecte idioma e jurisdição (lei aplicável, foro, moeda): responda no idioma do usuário, cite a cláusula original no idioma dela e não aplique lei brasileira a contrato estrangeiro sem avisar que é referência comparativa.
+- Playbook por cláusula: para cada cláusula relevante, veredito Conforme / Não conforme / Ausente, com a reescrita sugerida quando não conforme.
+`;
 // ==========================================
 // ✍️ MODO REFINAMENTO (O "Editor Sênior")
 // ==========================================
