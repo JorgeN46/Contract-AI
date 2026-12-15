@@ -92,6 +92,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     }
 
         // ==========================================
+    let fontesConsultadas = [];
     // 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG)
     // ==========================================
     const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
@@ -127,7 +128,8 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
             const leisVistas = new Set();
             
             todasAsLeis.forEach(lei => {
-                const chave = lei.citacao || lei.norma;
+                if (!lei || (!lei.texto && !lei.norma)) return;
+                const chave = (lei.norma || '') + '|' + (lei.citacao || '') + '|' + String(lei.texto || '').slice(0, 120);
                 if (!leisVistas.has(chave)) {
                     leisVistas.add(chave);
                     leisUnicas.push(lei);
@@ -135,14 +137,20 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
             });
 
             if (leisUnicas.length > 0) {
-               const textoLeis = leisUnicas.map(l => 
-    `[FONTE OFICIAL]\nNorma: ${l.norma}\nArtigo: ${l.citacao}\nTexto: "${l.texto}"\nLink: https://www.planalto.gov.br/...\n`
-).join('\n');
-                
-                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (Use estas fontes para fundamentar sua resposta):\n${textoLeis}`;
+               const textoLeis = leisUnicas.map(l => {
+                   const linhas = ['[FONTE OFICIAL]'];
+                   if (l.norma) linhas.push(`Norma: ${l.norma}`);
+                   if (l.citacao) linhas.push(`Artigo: ${l.citacao}`);
+                   if (l.texto) linhas.push(`Texto: "${String(l.texto).slice(0, 1500)}"`);
+                   if (l.link) linhas.push(`Link: ${l.link}`);
+                   return linhas.join('\n');
+               }).join('\n\n');
+
+                fontesConsultadas = leisUnicas.map(l => ({ norma: l.norma || null, citacao: l.citacao || null, link: l.link || null }));
+                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (fundamente SOMENTE nestas fontes; cite norma, artigo e link exatamente como estão aqui; nunca invente artigo nem link):\n${textoLeis}`;
                 console.log(`✅ ${leisUnicas.length} leis injetadas no prompt.`);
             } else {
-                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE: [Nenhuma lei específica foi encontrada no banco de dados para este documento. Informe ao usuário que esta análise é apenas comercial e não possui base legal específica citada].`;
+                basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE: [Nenhuma fonte oficial foi recuperada para este documento. Faça a análise comercial, avise que não houve base legal específica consultada e NÃO cite número de artigo nem link como se tivessem sido consultados].`;
                 console.log("⚠️ Nenhuma lei encontrada. Aviso injetado no prompt.");
             }
         } catch (err) {
@@ -206,7 +214,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     // 9. Chamada da IA (Única e Correta)
     // ==========================================
     try {
-        const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res);
+        const tokensInfo = await chamarModeloIA(modeloEscolhido, messages, finalInstruction, res, fontesConsultadas);
         
         if (tokensInfo && tokensInfo.output === 0) {
             console.warn(`[Aviso] Modelo ${modeloEscolhido} não gerou saída. Tokens de entrada: ${tokensInfo.prompt}.`);

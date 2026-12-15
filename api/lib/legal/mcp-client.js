@@ -45,12 +45,56 @@ async function buscarLeisRelevantes(textoClausula) {
         // Desconecta para liberar a sessão
         await client.close();
 
-        // O SDK já retorna o conteúdo formatado em result.content
-        return result.content || [];
+        return normalizarResultado(result);
     } catch (error) {
         console.error("❌ Erro ao buscar leis no MCP via SDK:", error.message);
         return [];
     }
 }
 
-module.exports = { buscarLeisRelevantes };
+// O SDK MCP devolve result.content como [{type:'text', text:'...'}] (e às
+// vezes structuredContent). O chat espera objetos {norma, citacao, texto, link}.
+// Sem esta normalização, tudo virava "undefined" no prompt da IA.
+function normalizarItem(item) {
+    if (!item) return null;
+    if (typeof item === 'string') {
+        const texto = item.trim();
+        return texto ? { texto } : null;
+    }
+    if (typeof item === 'object') {
+        const texto = item.texto || item.text || item.trecho || item.conteudo || item.content || '';
+        if (typeof texto === 'string' && texto.trim().startsWith('{') || typeof texto === 'string' && texto.trim().startsWith('[')) {
+            try { return normalizarResultado(JSON.parse(texto)); } catch (e) { /* texto puro */ }
+        }
+        if (item.type === 'text' && typeof item.text === 'string') {
+            return normalizarItem(item.text);
+        }
+        const norma = item.norma || item.lei || item.titulo || item.title || null;
+        const citacao = item.citacao || item.artigo || item.article || null;
+        const linkBruto = item.link || item.url || item.fonte || null;
+        const link = (typeof linkBruto === 'string' && /^https:\/\/([a-z0-9-]+\.)*planalto\.gov\.br\//i.test(linkBruto)) ? linkBruto : null;
+        const textoFinal = typeof texto === 'string' ? texto.trim() : '';
+        if (!textoFinal && !norma) return null;
+        return { norma, citacao, texto: textoFinal, link };
+    }
+    return null;
+}
+
+function normalizarResultado(result) {
+    if (!result) return [];
+    let itens = [];
+    if (Array.isArray(result)) itens = result;
+    else if (Array.isArray(result.content)) itens = result.content;
+    else if (result.structuredContent) itens = Array.isArray(result.structuredContent) ? result.structuredContent : [result.structuredContent];
+    else itens = [result];
+
+    const saida = [];
+    itens.forEach(function(item){
+        const normalizado = normalizarItem(item);
+        if (Array.isArray(normalizado)) saida.push.apply(saida, normalizado);
+        else if (normalizado) saida.push(normalizado);
+    });
+    return saida;
+}
+
+module.exports = { buscarLeisRelevantes, normalizarResultado };
