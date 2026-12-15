@@ -13,6 +13,8 @@ async function verificarAdmin(userId) {
 
         const btnAdminPanel = document.getElementById('btnAdminPanel');
         if (btnAdminPanel) btnAdminPanel.style.display = isAdmin ? 'flex' : 'none';
+        if (typeof atualizarBotaoModelo === 'function') atualizarBotaoModelo();
+        if (typeof carregarDadosPlano === 'function') carregarDadosPlano();
 
     } catch (err) {
         console.error("Erro ao verificar permissão de admin:", err);

@@ -80,7 +80,7 @@ function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
 // ==========================================
 // 🔌 CONEXÃO COM A OPENROUTER (TEXTO + IMAGENS)
 // ==========================================
-async function executarStream(modelo, messages, systemInstruction, res) {
+async function executarStream(modelo, messages, systemInstruction, res, fontesConsultadas) {
   const url = 'https://openrouter.ai/api/v1/chat/completions';
   const headers = {
     'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
@@ -95,6 +95,7 @@ async function executarStream(modelo, messages, systemInstruction, res) {
     model: modelo,
     messages: [{ role: 'system', content: systemInstruction }, ...messages],
     stream: true,
+    max_tokens: 7000,
     temperature: 0.5,
     stream_options: { include_usage: true }
   });
@@ -108,7 +109,6 @@ async function executarStream(modelo, messages, systemInstruction, res) {
 
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Transfer-Encoding', 'chunked');
-  res.write(`<MODEL_USED>${modelo}</MODEL_USED>`);
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -147,14 +147,16 @@ async function executarStream(modelo, messages, systemInstruction, res) {
     }
   }
 
-  if (tokensInfo) res.write(`\n\n<TOKENS_INFO>${JSON.stringify(tokensInfo)}</TOKENS_INFO>`);
+  if (Array.isArray(fontesConsultadas) && fontesConsultadas.length > 0) {
+    res.write(`\n\n<FONTES_CONSULTADAS>${JSON.stringify(fontesConsultadas)}</FONTES_CONSULTADAS>`);
+  }
   res.end();
   return tokensInfo;
 }
 
-async function chamarModeloIA(modelo, messages, systemInstruction, res) {
+async function chamarModeloIA(modelo, messages, systemInstruction, res, fontesConsultadas) {
   try {
-    return await executarStream(modelo, messages, systemInstruction, res);
+    return await executarStream(modelo, messages, systemInstruction, res, fontesConsultadas);
   } catch (error) {
     console.error(`[Erro API] Falha no modelo principal (${modelo}):`, error.message);
     
@@ -166,7 +168,7 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res) {
     if (modelo !== fallbackModel) {
       console.log(`[Fallback] Tentando modelo de reserva: ${fallbackModel}`);
       try {
-        return await executarStream(fallbackModel, messages, systemInstruction, res);
+        return await executarStream(fallbackModel, messages, systemInstruction, res, fontesConsultadas);
       } catch (fallbackError) {
         console.error(`[Erro Fallback] O modelo reserva também falhou:`, fallbackError.message);
         throw new Error("Todos os modelos de IA estão indisponíveis no momento. Tente novamente mais tarde.");
@@ -217,7 +219,6 @@ async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
             const imagemUrl = data.data[0].url || data.data[0].b64_json;
             const urlFinal = imagemUrl.startsWith('http') ? imagemUrl : `data:image/png;base64,${imagemUrl}`;
             
-            res.write(`<MODEL_USED>${model}</MODEL_USED>`);
             res.write(`Aqui está a imagem gerada com base no seu pedido:\n\n<IMAGE_GENERATED>${urlFinal}</IMAGE_GENERATED>`);
         } else {
             res.write("Não foi possível gerar a imagem. Tente descrever melhor o que deseja.");

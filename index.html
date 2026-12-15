@@ -117,6 +117,7 @@
 <div class="nav-links">
 <a href="#recursos">Recursos</a>
 <a href="#como-funciona">Como funciona</a>
+<a href="#precos">Preços</a>
 </div>
 <a href="#" class="btn btn-ghost btn-sm" onclick="go('login');return false">Entrar</a>
 </nav></div></header>
@@ -317,6 +318,31 @@
 </div>
 </div></section>
 
+<section id="precos"><div class="wrap">
+<div style="max-width:560px">
+<div class="eyebrow">Preços</div>
+<h2>Comece de graça, cresça quando precisar.</h2>
+</div>
+<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+<div class="card">
+  <h4>Gratuito</h4>
+  <p style="color:#7db4ff;font-size:20px;font-weight:700;margin:8px 0">R$ 0</p>
+  <p class="muted">100 créditos para conhecer: análise de documentos, resumos e exportações básicas, sem cartão de crédito.</p>
+</div>
+<div class="card">
+  <h4>Essencial</h4>
+  <p style="color:#7db4ff;font-size:20px;font-weight:700;margin:8px 0">R$ 59,90<span style="font-size:13px">/mês</span></p>
+  <p class="muted">8.000 créditos/mês, modelos DeepSeek e GLM jurídico, ideal para advogados e autônomos.</p>
+</div>
+<div class="card">
+  <h4>Profissional</h4>
+  <p style="color:#7db4ff;font-size:20px;font-weight:700;margin:8px 0">R$ 119,90<span style="font-size:13px">/mês</span></p>
+  <p class="muted">20.000 créditos/mês, acesso ao Claude Opus e prioridade máxima nos servidores.</p>
+</div>
+</div>
+<p class="muted" style="margin-top:16px;font-size:13px">Pagamento via Stripe. Cancele quando quiser.</p>
+</div></section>
+
 <section style="text-align:center">
 <div class="wrap" style="max-width:800px">
 <h2>Pronto para ter a visão macro?</h2>
@@ -497,6 +523,7 @@
 </button>
 
 
+<div id="planoSaldoChip" onclick="go('settings-planos'); carregarDadosPlano();" title="Ver planos e créditos" style="display:none;align-self:center;margin:0 auto 8px;padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer;width:fit-content"></div>
 <div class="chat-bar">
     <button class="chat-plus" title="Anexar" onclick="toggleAttachMenu(event)">+</button>
     
@@ -852,7 +879,7 @@ Câmera
     </div>
     
     <!-- Link do Stripe Mantido -->
-  <button class="btn btn-primary" onclick="irParaCheckout('https://buy.stripe.com/test_fZucN6e43gCM07W3ytbAs04', '_blank')">Assinar por R$ 59,90/mês</button>
+  <button id="btnPlanoEssencial" class="btn btn-primary" onclick="irParaCheckout('https://buy.stripe.com/test_fZucN6e43gCM07W3ytbAs04', 'essencial')">Assinar por R$ 59,90/mês</button>
   </div>
 
   <!-- Plano Profissional -->
@@ -872,7 +899,7 @@ Câmera
     </div>
     
     <!-- Link do Stripe Mantido -->
-    <button class="btn btn-ghost" onclick="irParaCheckout('https://buy.stripe.com/test_cNi9AU0dd4U4aMA4CxbAs03', '_blank')">Assinar por R$ 119,90/mês</button>
+    <button id="btnPlanoProfissional" class="btn btn-ghost" onclick="irParaCheckout('https://buy.stripe.com/test_cNi9AU0dd4U4aMA4CxbAs03', 'profissional')">Assinar por R$ 119,90/mês</button>
   </div>
 
   <p class="muted" style="text-align:center; font-size:12px; margin-top:24px;">Pagamento processado com segurança via Stripe.<br>Você pode cancelar a qualquer momento.</p>
@@ -1427,29 +1454,8 @@ function novoChat(){
   idConversaAtual = null; 
   lastSavedIndex = 0;
 
-  // ==========================================
-  // 4. RESETA O SELETOR DE MODELO (DEV MODE)
-  // ==========================================
-  window.forcedModel = "";
-
-  document.querySelectorAll('.model-card').forEach(card => {
-      card.classList.remove('active');
-      const check = card.querySelector('.model-check');
-      if (check) check.style.display = 'none';
-  });
-  
-  const cardAuto = document.getElementById('model-card-auto');
-  if (cardAuto) {
-      cardAuto.classList.add('active');
-      const checkAuto = cardAuto.querySelector('.model-check');
-      if (checkAuto) checkAuto.style.display = 'block';
-  }
-
-  const btnSelector = document.getElementById('btn-model-selector');
-  if (btnSelector) {
-      btnSelector.style.color = '#f59e0b';
-      btnSelector.style.borderColor = 'rgba(245,158,11,0.3)';
-  }
+  // 4. Modelo escolhido persiste entre conversas (não reseta).
+  if (typeof atualizarBotaoModelo === 'function') atualizarBotaoModelo();
   // ==========================================
 
   // 5. Fecha a barra lateral se ela estiver aberta (celular)
@@ -1820,7 +1826,7 @@ async function carregarConversa(id){
           btnFontes.style.color = '#f59e0b';
           btnFontes.onclick = function(e) {
               e.stopPropagation();
-              mostrarClausulasNoDrawer("<h3>📚 Fontes Legais Consultadas</h3><p>O Macrus utilizou o servidor de legislação para verificar vigência e base legal.</p>");
+              mostrarFontesNoDrawer(fontesDaMensagem(div));
           };
           actions.appendChild(btnFontes);
 
@@ -2271,6 +2277,59 @@ function adicionarMensagemUsuario(texto){
   area.appendChild(div);
   div.scrollIntoView({behavior:'smooth', block:'end'});
 }
+// Remove bastidor (pensamento interno, marcadores, metadados) de qualquer
+// resposta, venha ela do stream, do histórico ou de conversa antiga salva.
+function limparBastidor(texto){
+  return String(texto || '')
+    .replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '')
+    .replace(/\[PENSAMENTO INTERNO\][\s\S]*$/g, '')
+    .replace(/\[(PENSAMENTO INTERNO|RESPOSTA FINAL)\]/g, '')
+    .replace(/<TOKENS_INFO>[\s\S]*?<\/TOKENS_INFO>/g, '')
+    .replace(/<MODEL_USED>[\s\S]*?<\/MODEL_USED>/g, '')
+    .replace(/<ERROR_DEV_MODE>[\s\S]*?<\/ERROR_DEV_MODE>/g, '')
+    .replace(/planoalto\.gov\.br/g, 'planalto.gov.br');
+}
+var fontesUltimaResposta = [];
+function extrairFontes(texto){
+  var m = String(texto || '').match(/<FONTES_CONSULTADAS>([\s\S]*?)<\/FONTES_CONSULTADAS>/);
+  if (!m) return [];
+  try { var f = JSON.parse(m[1]); return Array.isArray(f) ? f : []; } catch(e){ return []; }
+}
+function fontesDaMensagem(div){
+  // Fontes da última resposta (stream) ou links oficiais citados na mensagem.
+  if (fontesUltimaResposta && fontesUltimaResposta.length > 0) return fontesUltimaResposta;
+  var links = [];
+  if (div) div.querySelectorAll('a[href]').forEach(function(a){
+    if (/^https:\/\/([a-z0-9-]+\.)*planalto\.gov\.br\//i.test(a.href)) links.push({ norma: a.textContent.trim() || 'Fonte oficial', citacao: null, link: a.href });
+  });
+  return links;
+}
+function mostrarFontesNoDrawer(fontes){
+  var conteudo = document.getElementById('drawerContent');
+  conteudo.innerHTML = '';
+  var titulo = document.createElement('h3'); titulo.textContent = '📚 Fontes Legais Consultadas'; conteudo.appendChild(titulo);
+  if (!fontes || fontes.length === 0) {
+    var p = document.createElement('p');
+    p.textContent = 'Nenhuma fonte oficial foi consultada nesta resposta. As referências legais, se houver, são orientativas e devem ser conferidas.';
+    conteudo.appendChild(p);
+  } else {
+    fontes.forEach(function(f){
+      var div = document.createElement('div');
+      div.style.cssText = 'background:rgba(245,158,11,0.08);border-left:3px solid #f59e0b;padding:10px;margin-bottom:10px;border-radius:4px;';
+      var nome = document.createElement('div');
+      nome.textContent = (f.norma || 'Fonte oficial') + (f.citacao ? ' — ' + f.citacao : '');
+      div.appendChild(nome);
+      if (f.link && /^https:\/\/([a-z0-9-]+\.)*planalto\.gov\.br\//i.test(f.link)) {
+        var a = document.createElement('a');
+        a.href = f.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = f.link; a.style.color = '#7db4ff'; a.style.fontSize = '12px'; a.style.wordBreak = 'break-all';
+        div.appendChild(a);
+      }
+      conteudo.appendChild(div);
+    });
+  }
+  abrirDrawer();
+}
 async function chamarIA(mensagemUsuario){
   var area = document.getElementById('chatMessages');
   var divTemp = document.createElement('div');
@@ -2378,10 +2437,12 @@ async function chamarIA(mensagemUsuario){
       const matchModelo = textoLimpo.match(/<MODEL_USED>(.*?)<\/MODEL_USED>/);
       if (matchModelo) { modeloUsadoReal = matchModelo[1]; textoLimpo = textoLimpo.replace(matchModelo[0], ''); }
 
+      fontesUltimaResposta = extrairFontes(textoLimpo);
+      textoLimpo = textoLimpo.replace(/<FONTES_CONSULTADAS>[\s\S]*?<\/FONTES_CONSULTADAS>/g, '');
       const matchImagem = textoLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
       if (matchImagem) { urlImagemGerada = matchImagem[1]; textoLimpo = textoLimpo.replace(matchImagem[0], ''); }
 
-      let textoParaRenderizar = textoLimpo.replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '');
+      let textoParaRenderizar = limparBastidor(textoLimpo);
       
       let htmlRenderizado = DOMPurify.sanitize(marked.parse(textoParaRenderizar));
       // 👇 Transforma links em clicáveis
@@ -2402,28 +2463,14 @@ async function chamarIA(mensagemUsuario){
     const matchTokensFinal = textoAcumulado.match(/<TOKENS_INFO>(.*?)<\/TOKENS_INFO>/s);
     if (matchTokensFinal) { try { dadosTokens = JSON.parse(matchTokensFinal[1]); } catch(e){} textoFinalLimpo = textoFinalLimpo.replace(matchTokensFinal[0], ''); }
     textoFinalLimpo = textoFinalLimpo.replace(/<MODEL_USED>.*?<\/MODEL_USED>/, '');
+    fontesUltimaResposta = extrairFontes(textoFinalLimpo);
+    textoFinalLimpo = textoFinalLimpo.replace(/<FONTES_CONSULTADAS>[\s\S]*?<\/FONTES_CONSULTADAS>/g, '');
     textoFinalLimpo = textoFinalLimpo.replace(/<ERROR_DEV_MODE>.*?<\/ERROR_DEV_MODE>/s, '');
     
     const matchImagemFinal = textoFinalLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
     if (matchImagemFinal) { urlImagemGerada = matchImagemFinal[1]; textoFinalLimpo = textoFinalLimpo.replace(matchImagemFinal[0], ''); }
 
-    let htmlFinal = '';
-    const regexPensamento = /\[PENSAMENTO INTERNO\]([\s\S]*?)\[RESPOSTA FINAL\]/;
-    const matchPensamento = textoFinalLimpo.match(regexPensamento);
-
-    if (matchPensamento) {
-        let pensamentoLimpo = matchPensamento[1].trim();
-        let htmlPensamento = `
-            <details style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px; cursor: pointer;">
-                <summary style="color: #7db4ff; font-size: 13px; font-weight: 600;">🧠 Raciocínio do Consultor</summary>
-                <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; font-family: monospace; white-space: pre-wrap;">${pensamentoLimpo}</div>
-            </details>
-        `;
-        let textoRespostaFinal = textoFinalLimpo.replace(regexPensamento, '').trim();
-        htmlFinal = htmlPensamento + DOMPurify.sanitize(marked.parse(textoRespostaFinal));
-    } else {
-        htmlFinal = DOMPurify.sanitize(marked.parse(textoFinalLimpo.trim()));
-    }
+    let htmlFinal = DOMPurify.sanitize(marked.parse(limparBastidor(textoFinalLimpo).trim()));
 
     // 👇 Transforma links em clicáveis no HTML final
     htmlFinal = htmlFinal.replace(/<a href="(.*?)"/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color: #7db4ff; text-decoration: underline;"');
@@ -2445,17 +2492,6 @@ async function chamarIA(mensagemUsuario){
     
     setTimeout(adicionarBotoesCopiar, 100);
   
-    if (dadosTokens) {
-        var tokenInfoDiv = document.createElement('div');
-        tokenInfoDiv.style.cssText = 'margin-top: 12px; font-size: 11px; color: rgba(255,255,255,0.4); display: flex; gap: 12px; align-items: center; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); flex-wrap: wrap;';
-        tokenInfoDiv.innerHTML = `
-            <span>📥 Entrada: ${dadosTokens.prompt}</span>
-            <span>📤 Saída: ${dadosTokens.output}</span>
-            <span style="color:#f59e0b; background:rgba(245,158,11,0.1); padding:2px 6px; border-radius:4px;">🧠 ${modeloUsadoReal}</span>
-        `;
-        contentBoxFinal.appendChild(tokenInfoDiv);
-    }
-    
     if (typeof renderMathInElement !== 'undefined') {
       renderMathInElement(contentBoxFinal, {
         delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}],
@@ -2463,7 +2499,7 @@ async function chamarIA(mensagemUsuario){
       });
     }
 
-    conversaAtual.push({ role: 'ai', content: textoAcumulado });
+    conversaAtual.push({ role: 'ai', content: limparBastidor(textoAcumulado) });
     
     textoArquivoExtraido = ""; 
     removerAnexo();
@@ -2551,7 +2587,7 @@ async function chamarIA(mensagemUsuario){
         btnFontes.style.color = '#f59e0b';
         btnFontes.onclick = function(e) { 
             e.stopPropagation(); 
-            mostrarClausulasNoDrawer("<h3>📚 Fontes Legais Consultadas</h3><p>O Macrus utilizou o servidor de legislação para verificar vigência e base legal.</p>");
+            mostrarFontesNoDrawer(fontesDaMensagem(div));
         };
         actions.appendChild(btnFontes);
     }
@@ -3652,22 +3688,35 @@ function fecharDrawer() {
 
 // Função para extrair só as cláusulas de uma mensagem (usada no botão da resposta da IA)
 function mostrarClausulasNoDrawer(htmlContent) {
-  // Pega todo o texto da mensagem e tenta separar apenas os blocos de reescrita
   const tempDiv = document.createElement('div');
-  tempDiv.innerHTML = htmlContent;
-  
-  // Pega os textos que estão depois de "✅ Texto Corrigido"
-  let textoFinal = "";
-  const elementos = tempDiv.querySelectorAll('p, li');
-  elementos.forEach(el => {
-    if (el.innerText.includes('✅') || el.innerText.includes('Texto Corrigido')) {
-       textoFinal += "<div style='background:rgba(79,209,197,0.1); border-left:3px solid #4fd1c5; padding:10px; margin-bottom:10px; border-radius:4px;'>" + el.innerHTML + "</div>";
+  tempDiv.innerHTML = DOMPurify.sanitize(htmlContent || '');
+  const conteudo = document.getElementById('drawerContent');
+  conteudo.innerHTML = '';
+
+  // Lista estruturada: riscos (🔴🟠🟡) e reescritas (✅) da resposta.
+  const itens = [];
+  tempDiv.querySelectorAll('p, li').forEach(el => {
+    const texto = el.innerText.trim();
+    if (/^(🔴|🟠|🟡)/.test(texto) || texto.includes('✅') || /reescrita|sugestão/i.test(texto.slice(0, 40))) {
+      itens.push({ texto: texto, risco: /^(🔴|🟠|🟡)/.test(texto) });
     }
   });
 
-  if (textoFinal === "") textoFinal = "<p class='muted'>Nenhuma cláusula específica encontrada. Veja o texto completo na conversa.</p>";
-  
-  document.getElementById('drawerContent').innerHTML = textoFinal;
+  if (itens.length === 0) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = 'Nenhum risco ou cláusula específica encontrado nesta resposta. Veja o texto completo na conversa.';
+    conteudo.appendChild(p);
+  } else {
+    itens.forEach(function(item){
+      const div = document.createElement('div');
+      div.style.cssText = item.risco
+        ? 'background:rgba(239,68,68,0.08);border-left:3px solid #ef4444;padding:10px;margin-bottom:10px;border-radius:4px;'
+        : 'background:rgba(79,209,197,0.1);border-left:3px solid #4fd1c5;padding:10px;margin-bottom:10px;border-radius:4px;';
+      div.textContent = item.texto;
+      conteudo.appendChild(div);
+    });
+  }
   abrirDrawer();
 }
 // ==========================================
@@ -3898,7 +3947,7 @@ async function loginComProvedor(provedor, event) {
         access_type: 'offline'
       };
       // 👇 CORREÇÃO: O escopo agora fica fora do queryParams
-     opcoes.scopes = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets';
+     // Escopo mínimo no login: Drive/planilhas só ao conectar a integração.
     }
 
     // Força a Microsoft a mostrar a tela de escolha de contas
@@ -4237,7 +4286,16 @@ async function verificarAcessoDevMode(userId) {
     }
 }
 // Variável global para armazenar o modelo escolhido
-window.forcedModel = "";
+window.forcedModel = localStorage.getItem('contractai_modelo') || "";
+function atualizarBotaoModelo(){
+    const btn = document.getElementById('btn-model-selector');
+    if (!btn) return;
+    const todos = [].concat(ALL_MODELS.free, ALL_MODELS.essencial, ALL_MODELS.profissional);
+    const atual = todos.find(m => m.id === window.forcedModel);
+    btn.title = 'Modelo de IA: ' + (atual ? atual.name.replace(/^🤖 /, '') : 'Automático (Recomendado)');
+    btn.style.color = window.forcedModel === '' ? '#f59e0b' : '#4f8dff';
+    btn.style.borderColor = window.forcedModel === '' ? 'rgba(245,158,11,0.3)' : 'rgba(79,141,255,0.5)';
+}
 
 // ==========================================
 // CONFIGURAÇÃO DOS MODELOS DISPONÍVEIS
@@ -4325,6 +4383,7 @@ async function abrirModalModelos() {
 // ==========================================
 function selecionarModelo(modeloId) {
     window.forcedModel = modeloId;
+    localStorage.setItem('contractai_modelo', modeloId);
 
     // Atualiza a cor do botão na barra de chat
     const btn = document.getElementById('btn-model-selector');
@@ -4336,6 +4395,7 @@ function selecionarModelo(modeloId) {
         btn.style.borderColor = 'rgba(79,141,255,0.5)';
     }
 
+    atualizarBotaoModelo();
     // Fecha o modal (a lista será reconstruída na próxima vez que abrir)
     fecharModalModelos();
 }
@@ -4365,6 +4425,15 @@ async function carregarDadosPlano() {
                 planNameEl.innerText = profile.plan === 'free' ? 'Gratuito' : 
                                       profile.plan === 'essencial' ? 'Essencial' : 'Profissional';
             }
+
+            window.planoAtualUsuario = profile.plan || 'free';
+            const chip = document.getElementById('planoSaldoChip');
+            if (chip) {
+                const nomePlano = profile.plan === 'free' ? 'Gratuito' : profile.plan === 'essencial' ? 'Essencial' : 'Profissional';
+                chip.textContent = 'Plano ' + nomePlano + ' · ' + Number(profile.credits || 0).toLocaleString('pt-BR') + ' créditos';
+                chip.style.display = 'block';
+            }
+            atualizarBotoesPlanos(profile.plan || 'free');
 
             // Atualiza a barra de créditos
             const creditsTextEl = document.getElementById('creditsText');
@@ -4419,7 +4488,31 @@ function fecharPensamento() {
     document.getElementById('thinkingModalOverlay').classList.remove('open');
     document.getElementById('thinkingModal').classList.remove('open');
 }
-async function irParaCheckout(priceId) {
+function atualizarBotoesPlanos(planoAtual){
+    const ordem = { free: 0, essencial: 1, profissional: 2 };
+    [['btnPlanoEssencial','essencial','Assinar por R$ 59,90/mês'],
+     ['btnPlanoProfissional','profissional','Assinar por R$ 119,90/mês']].forEach(function(item){
+        const btn = document.getElementById(item[0]);
+        if (!btn) return;
+        if (planoAtual === item[1]) {
+            btn.disabled = true; btn.textContent = '✓ Plano atual'; btn.style.opacity = '0.6'; btn.style.cursor = 'default';
+        } else if ((ordem[planoAtual] || 0) > ordem[item[1]]) {
+            btn.disabled = false; btn.textContent = 'Fazer downgrade'; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+        } else {
+            btn.disabled = false; btn.textContent = item[2]; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+        }
+    });
+}
+async function irParaCheckout(priceId, planoDestino) {
+    const ordem = { free: 0, essencial: 1, profissional: 2 };
+    const planoAtual = window.planoAtualUsuario || 'free';
+    if (planoDestino && planoDestino === planoAtual) {
+        mostrarToast('Este já é o seu plano atual.', 'aviso');
+        return;
+    }
+    if (planoDestino && (ordem[planoAtual] || 0) > (ordem[planoDestino] || 0)) {
+        if (!confirm('Você está no plano ' + planoAtual + ' e vai fazer downgrade para ' + planoDestino + ', com menos créditos e modelos. Confirmar?')) return;
+    }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return mostrarToast('Faça login para assinar.', 'aviso');;
 
