@@ -3729,6 +3729,15 @@ function mostrarClausulasNoDrawer(htmlContent) {
   });
 
   if (itens.length === 0) {
+    // Texto puro (sem <p>/<li>): quebra em linhas e procura riscos/reescritas.
+    String(htmlContent || '').split(/\n+/).forEach(function(linha){
+      const texto = linha.replace(/\*\*/g, '').trim();
+      if (/^(🔴|🟠|🟡)/.test(texto) || texto.includes('✅') || /reescrita|sugestão/i.test(texto.slice(0, 40))) {
+        itens.push({ texto: texto, risco: /^(🔴|🟠|🟡)/.test(texto) });
+      }
+    });
+  }
+  if (itens.length === 0) {
     const p = document.createElement('p');
     p.className = 'muted';
     p.textContent = 'Nenhum risco ou cláusula específica encontrado nesta resposta. Veja o texto completo na conversa.';
