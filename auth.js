@@ -145,14 +145,14 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 // 4. LOGIN / CRIAR CONTA COM E-MAIL E SENHA
 // Abas Entrar | Criar conta, olho mostrar/ocultar, checklist de requisitos
 // (só em Criar conta) e contagem de tentativas vinda do servidor
-// (POST /api/login), com hCaptcha após o primeiro erro.
+// (POST /api/login), com Cloudflare Turnstile após o primeiro erro.
 // ==========================================
 window.modoLoginAtual = 'entrar';
 var macrusLoginEmAndamento = false;
 var macrusCaptchaExigido = false;
 var macrusCaptchaToken = null;
 var macrusCaptchaWidgetId = null;
-var macrusHcaptchaSiteKey = null;
+var macrusTurnstileSiteKey = null;
 
 function requisitosSenha(senha) {
     return {
@@ -240,26 +240,26 @@ function mostrarFeedbackLogin(mensagem, tipo) {
     }
 }
 
-async function carregarSiteKeyHCaptcha() {
-    if (macrusHcaptchaSiteKey) return macrusHcaptchaSiteKey;
+async function carregarSiteKeyTurnstile() {
+    if (macrusTurnstileSiteKey) return macrusTurnstileSiteKey;
     try {
         var resposta = await fetch('/api/login-config');
         var dados = await resposta.json();
-        macrusHcaptchaSiteKey = dados.hcaptchaSiteKey || null;
+        macrusTurnstileSiteKey = dados.turnstileSiteKey || null;
     } catch (e) {
-        macrusHcaptchaSiteKey = null;
+        macrusTurnstileSiteKey = null;
     }
-    return macrusHcaptchaSiteKey;
+    return macrusTurnstileSiteKey;
 }
 
-function carregarScriptHCaptcha() {
+function carregarScriptTurnstile() {
     return new Promise(function (resolve, reject) {
-        if (window.hcaptcha) return resolve();
+        if (window.turnstile) return resolve();
         var script = document.createElement('script');
-        script.src = 'https://js.hcaptcha.com/1/api.js?render=explicit';
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.async = true;
         script.onload = function () { resolve(); };
-        script.onerror = function () { reject(new Error('hcaptcha')); };
+        script.onerror = function () { reject(new Error('turnstile')); };
         document.head.appendChild(script);
     });
 }
@@ -268,15 +268,15 @@ async function mostrarCaptcha() {
     macrusCaptchaExigido = true;
     var area = document.getElementById('loginCaptcha');
     if (area) area.hidden = false;
-    var siteKey = await carregarSiteKeyHCaptcha();
+    var siteKey = await carregarSiteKeyTurnstile();
     if (!siteKey) {
         mostrarFeedbackLogin('Verificação de segurança indisponível no momento. Tente novamente em instantes.', 'erro');
         return;
     }
     try {
-        await carregarScriptHCaptcha();
+        await carregarScriptTurnstile();
         if (macrusCaptchaWidgetId === null) {
-            macrusCaptchaWidgetId = window.hcaptcha.render('hcaptchaWidget', {
+            macrusCaptchaWidgetId = window.turnstile.render('turnstileWidget', {
                 sitekey: siteKey,
                 theme: 'dark',
                 callback: function (token) { macrusCaptchaToken = token; },
@@ -284,7 +284,7 @@ async function mostrarCaptcha() {
                 'error-callback': function () { macrusCaptchaToken = null; }
             });
         } else {
-            window.hcaptcha.reset(macrusCaptchaWidgetId);
+            window.turnstile.reset(macrusCaptchaWidgetId);
             macrusCaptchaToken = null;
         }
     } catch (e) {

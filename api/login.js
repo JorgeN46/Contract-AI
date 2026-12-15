@@ -3,14 +3,14 @@
 //
 // O navegador não fala direto com o Supabase Auth para senha: ele chama este
 // endpoint, que conta as falhas na tabela login_attempts (par e-mail+IP,
-// janela de 1 hora), exige hCaptcha após a primeira falha e só então chama
+// janela de 1 hora), exige Cloudflare Turnstile após a primeira falha e só então chama
 // o Supabase Auth. A contagem exibida na tela vem daqui, não do navegador.
 //
 // Variáveis de ambiente (Vercel):
 //   URL_SUPABASE, SUPABASE_SERVICE_ROLE_KEY (já usadas pelas outras APIs)
 //   SUPABASE_ANON_KEY   (chave pública do projeto, para chamar o Auth)
-//   HCAPTCHA_SECRET     (segredo do hCaptcha — nunca no chat/código)
-//   HCAPTCHA_SITEKEY    (chave pública, entregue por /api/login-config)
+//   TURNSTILE_SECRET     (segredo do Cloudflare Turnstile — nunca no chat/código)
+//   TURNSTILE_SITEKEY    (chave pública, entregue por /api/login-config)
 //
 // Senha nunca é registrada em log nem armazenada. E-mail é guardado só como
 // HMAC, nunca em texto puro na tabela de tentativas.
@@ -50,12 +50,12 @@ function restantesAposFalhas(falhas) {
   return Math.max(0, RESTANTES_INICIAL - (falhas - 1));
 }
 
-async function verificarHCaptcha(token, ip) {
-  const segredo = process.env.HCAPTCHA_SECRET;
+async function verificarTurnstile(token, ip) {
+  const segredo = process.env.TURNSTILE_SECRET;
   if (!segredo || !token) return false;
   try {
     const corpo = new URLSearchParams({ secret: segredo, response: token, remoteip: ip });
-    const resposta = await fetch('https://hcaptcha.com/siteverify', {
+    const resposta = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: corpo.toString(),
@@ -63,7 +63,7 @@ async function verificarHCaptcha(token, ip) {
     const dados = await resposta.json();
     return dados.success === true;
   } catch (err) {
-    console.error('Erro ao verificar hCaptcha:', err && err.message);
+    console.error('Erro ao verificar Cloudflare Turnstile:', err && err.message);
     return false;
   }
 }
@@ -146,7 +146,7 @@ module.exports = async function handler(req, res) {
 
     const captchaExigido = falhasPar.total >= 1;
     if (captchaExigido) {
-      const captchaOk = await verificarHCaptcha(captchaToken, ip);
+      const captchaOk = await verificarTurnstile(captchaToken, ip);
       if (!captchaOk) {
         return res.status(403).json({
           erro: 'captcha',
