@@ -5,6 +5,7 @@ const { promptAnalise, promptRefinamento, promptPadrao, promptMemoria } = requir
 const { verificarEDebitarCreditos, registrarUsoTokens } = require('./lib/creditos');
 const { decidirModelo, chamarModeloIA, gerarImagemIA } = require('./lib/ai-engine');
 const { buscarLeisRelevantes } = require('./lib/legal/mcp-client');
+const { fontesInternacionais } = require('./lib/legal/fontes-internacionais');
 
 const requestCache = new Map();
 
@@ -114,7 +115,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                 }
             }
 
-            const resultadosLeis = [await buscarLeisRelevantes(fileText)];
+            const resultadosLeis = [await buscarLeisRelevantes(fileText), fontesInternacionais(fileText)];
 
             let todasAsLeis = [];
             resultadosLeis.forEach(leis => {
