@@ -128,7 +128,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
             
             todasAsLeis.forEach(lei => {
                 if (!lei || (!lei.texto && !lei.norma)) return;
-                const chave = (lei.norma || '') + '|' + (lei.citacao || '') + '|' + String(lei.texto || '').slice(0, 120);
+                const chave = (lei.norma || '') + '|' + (lei.citacao || String(lei.texto || '').slice(0, 80));
                 if (!leisVistas.has(chave)) {
                     leisVistas.add(chave);
                     leisUnicas.push(lei);
@@ -145,7 +145,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                    return linhas.join('\n');
                }).join('\n\n');
 
-                fontesConsultadas = leisUnicas.map(l => ({ norma: l.norma || null, citacao: l.citacao || null, link: l.link || null }));
+                fontesConsultadas = leisUnicas.slice(0, 12).map(l => ({ norma: l.norma || null, citacao: l.citacao || null, texto: l.texto ? String(l.texto).slice(0, 400) : null, link: l.link || null }));
                 basePrompt += `\n\n⚖️ CONTEXTO JURÍDICO RELEVANTE (fundamente SOMENTE nestas fontes; cite norma, artigo e link exatamente como estão aqui; nunca invente artigo nem link):\n${textoLeis}`;
                 console.log(`✅ ${leisUnicas.length} leis injetadas no prompt.`);
             } else {

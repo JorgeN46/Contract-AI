@@ -2344,13 +2344,20 @@ function mostrarFontesNoDrawer(fontes){
     p.textContent = 'Nenhuma fonte oficial foi consultada nesta resposta. As referências legais, se houver, são orientativas e devem ser conferidas.';
     conteudo.appendChild(p);
   } else {
-    fontes.forEach(function(f){
+    var vistas = {};
+    fontes.filter(function(f){ var k = (f.norma||'') + '|' + (f.citacao||''); if (vistas[k]) return false; vistas[k] = 1; return true; }).forEach(function(f){
       var div = document.createElement('div');
       div.style.cssText = 'background:rgba(245,158,11,0.08);border-left:3px solid #f59e0b;padding:10px;margin-bottom:10px;border-radius:4px;';
       var nome = document.createElement('div');
       nome.textContent = (f.norma || 'Fonte oficial') + (f.citacao ? ' — ' + f.citacao : '');
       div.appendChild(nome);
-      if (f.link && /^https:\/\/([a-z0-9-]+\.)*planalto\.gov\.br\//i.test(f.link)) {
+      if (f.texto) {
+        var trecho = document.createElement('div');
+        trecho.textContent = '"' + f.texto + '"';
+        trecho.style.cssText = 'font-size:12px;opacity:0.85;margin-top:4px;';
+        div.appendChild(trecho);
+      }
+      if (f.link && /^https:\/\/([a-z0-9-]+\.)*(planalto\.gov\.br|normas\.leg\.br|senado\.leg\.br|camara\.leg\.br)\//i.test(f.link)) {
         var a = document.createElement('a');
         a.href = f.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.textContent = f.link; a.style.color = '#7db4ff'; a.style.fontSize = '12px'; a.style.wordBreak = 'break-all';
