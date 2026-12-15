@@ -114,8 +114,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                 }
             }
 
-            const promessasLeis = trechosParaBuscar.map(trecho => buscarLeisRelevantes(trecho));
-            const resultadosLeis = await Promise.all(promessasLeis);
+            const resultadosLeis = [await buscarLeisRelevantes(fileText)];
 
             let todasAsLeis = [];
             resultadosLeis.forEach(leis => {
