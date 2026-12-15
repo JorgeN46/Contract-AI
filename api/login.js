@@ -75,7 +75,9 @@ async function chamarSupabaseAuth(modo, email, senha, captchaToken, origem) {
     ? '/auth/v1/signup' + (origem ? '?redirect_to=' + encodeURIComponent(origem) : '')
     : '/auth/v1/token?grant_type=password';
   const corpo = { email, password: senha };
-  // Token do Turnstile ja foi verificado neste servidor; nao repassar ao Supabase (token de uso unico seria recusado por reuso).
+  // Criar conta: token nao foi verificado aqui, repassa ao Supabase conferir.
+  // Entrar: token ja verificado neste servidor, nao repassar (uso unico).
+  if (modo === 'criar' && captchaToken) corpo.gotrue_meta_security = { captcha_token: captchaToken };
   const resposta = await fetch(urlBase + rota, {
     method: 'POST',
     headers: {
