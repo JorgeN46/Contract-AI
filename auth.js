@@ -3,19 +3,23 @@
 // ==========================================
 async function verificarAdmin(userId) {
     try {
-        const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single();
+        const { data: profile } = await supabase.from('profiles').select('role, is_admin').eq('id', userId).single();
         const isAdmin = profile && (profile.role === 'admin' || profile.is_admin === true);
 
+        // Painel de modelos livre para todos os usuários logados (a lista de
+        // modelos de cada um segue o plano, e o servidor confere a escolha).
         const btnSelector = document.getElementById('btn-model-selector');
-        if (btnSelector) btnSelector.style.display = isAdmin ? 'grid' : 'none';
+        if (btnSelector) btnSelector.style.display = 'grid';
 
         const btnAdminPanel = document.getElementById('btnAdminPanel');
         if (btnAdminPanel) btnAdminPanel.style.display = isAdmin ? 'flex' : 'none';
 
     } catch (err) {
         console.error("Erro ao verificar permissão de admin:", err);
+        // Mesmo se a consulta do perfil falhar, o seletor de modelos é livre;
+        // só o painel admin fica escondido.
         const btnSelector = document.getElementById('btn-model-selector');
-        if (btnSelector) btnSelector.style.display = 'none';
+        if (btnSelector) btnSelector.style.display = 'grid';
         const btnAdminPanel = document.getElementById('btnAdminPanel');
         if (btnAdminPanel) btnAdminPanel.style.display = 'none';
     }
