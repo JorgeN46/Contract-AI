@@ -2222,6 +2222,24 @@ function adicionarMensagemIA(texto) {
   btnCanva.onclick = function(e){ e.stopPropagation(); gerarApresentacao(textoSemBotoes(div), btnCanva); };
   actions.appendChild(btnCanva);
 
+  var btnClausulas = document.createElement('button');
+  btnClausulas.className = 'msg-action-btn btn-extra';
+  btnClausulas.innerHTML = ICONES_MACRUS.clausulas + ' Ver Cláusulas';
+  btnClausulas.style.background = 'rgba(79, 209, 197, 0.15)';
+  btnClausulas.style.borderColor = '#4fd1c5';
+  btnClausulas.style.color = '#4fd1c5';
+  btnClausulas.onclick = function(e) { e.stopPropagation(); mostrarClausulasNoDrawer(textoSemBotoes(div)); };
+  actions.appendChild(btnClausulas);
+
+  var btnFontes = document.createElement('button');
+  btnFontes.className = 'msg-action-btn btn-extra';
+  btnFontes.innerHTML = ICONES_MACRUS.fontes + ' Fontes';
+  btnFontes.style.background = 'rgba(245, 158, 11, 0.15)';
+  btnFontes.style.borderColor = '#f59e0b';
+  btnFontes.style.color = '#f59e0b';
+  btnFontes.onclick = function(e) { e.stopPropagation(); mostrarFontesNoDrawer(fontesDaMensagem(div)); };
+  actions.appendChild(btnFontes);
+
   div.appendChild(actions);
   area.appendChild(div);
   
@@ -2587,7 +2605,7 @@ async function chamarIA(mensagemUsuario){
         btnFontes.style.color = '#f59e0b';
         btnFontes.onclick = function(e) { 
             e.stopPropagation(); 
-            mostrarFontesNoDrawer(fontesDaMensagem(div));
+            mostrarFontesNoDrawer(fontesDaMensagem(divTemp));
         };
         actions.appendChild(btnFontes);
     }
@@ -2670,7 +2688,14 @@ adicionarMensagemIA('👍 Perfeito. Análise finalizada.<br><br>Se precisar, é 
 }, 600);
 }
 }
+function pickCamera(){
+var input = document.getElementById('photoInput');
+input.setAttribute('capture', 'environment');
+input.click();
+document.getElementById('attachMenu').classList.remove('open');
+}
 function pickPhoto(){
+document.getElementById('photoInput').removeAttribute('capture');
 document.getElementById('photoInput').click();
 document.getElementById('attachMenu').classList.remove('open');
 }
