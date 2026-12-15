@@ -256,5 +256,5 @@ module.exports.config = {
       sizeLimit: '10mb',
     },
   },
-  maxDuration: 60,
+  maxDuration: 300,
 };
