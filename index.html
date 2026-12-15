@@ -2330,7 +2330,8 @@ function limparBastidor(texto){
     .replace(/<MODEL_USED>[\s\S]*?<\/MODEL_USED>/g, '')
     .replace(/<ERROR_DEV_MODE>[\s\S]*?<\/ERROR_DEV_MODE>/g, '')
     .replace(/<FONTES_CONSULTADAS>[\s\S]*?<\/FONTES_CONSULTADAS>/g, '')
-    .replace(/<\/?(playbook|system|instrucao|instrução)[^>]*>/gi, '')
+    .replace(/<\/?(playbook|system|instrucao|instrução|contexto|fontes|leis|contrato)[^>]*>/gi, '')
+    .replace(/\[(PLAYBOOK|CONTEXTO|FONTES|INSTRUÇÃO|INSTRUCAO)[^\]]*\]/gi, '')
     .replace(/planoalto\.gov\.br/g, 'planalto.gov.br');
 }
 var fontesUltimaResposta = [];
@@ -2435,6 +2436,7 @@ function verificarVencimentos(){
 }
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(verificarVencimentos, 3000); });
 function mostrarFontesNoDrawer(fontes){
+  document.getElementById('drawerTitulo').textContent = 'Fontes';
   var conteudo = document.getElementById('drawerContent');
   conteudo.innerHTML = '';
   var titulo = document.createElement('h3'); titulo.textContent = '📚 Fontes Legais Consultadas'; conteudo.appendChild(titulo);
@@ -3842,6 +3844,7 @@ function fecharDrawer() {
 
 // Função para extrair só as cláusulas de uma mensagem (usada no botão da resposta da IA)
 function mostrarClausulasNoDrawer(htmlContent) {
+  document.getElementById('drawerTitulo').textContent = 'Cláusulas';
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = DOMPurify.sanitize(htmlContent || '');
   const conteudo = document.getElementById('drawerContent');
