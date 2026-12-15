@@ -2389,7 +2389,8 @@ function abrirContratos(){
   var html = '<p style="color:rgba(255,255,255,0.7);font-size:13px">Fluxo: Rascunho → Em revisão → Aprovado → Assinado → Guardado, com alerta de vencimento em 30 dias.</p>'
     + '<input id="contratoNome" placeholder="Nome do contrato" style="width:100%;background:rgba(255,255,255,0.05);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px;margin-bottom:8px">'
     + '<input id="contratoVencimento" type="date" style="width:100%;background:rgba(255,255,255,0.05);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px;margin-bottom:8px">'
-    + '<button onclick="adicionarContrato()" style="padding:8px 18px;border-radius:99px;background:#2563eb;color:#fff;border:none;cursor:pointer;margin-bottom:14px">Adicionar ao fluxo</button>'
+    + '<button onclick="adicionarContrato()" style="padding:8px 18px;border-radius:99px;background:#2563eb;color:#fff;border:none;cursor:pointer;margin-bottom:8px">Adicionar ao fluxo</button>'
+    + '<button onclick="ativarNotificacoes()" style="padding:8px 18px;border-radius:99px;background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.15);cursor:pointer;margin-bottom:14px;margin-left:8px">Ativar notificações de vencimento</button>'
     + itens;
   document.getElementById('drawerTitulo').textContent = 'Contratos';
   document.getElementById('drawerContent').innerHTML = html;
@@ -2414,6 +2415,25 @@ function avancarContrato(i){
   localStorage.setItem('contractai_contratos', JSON.stringify(lista));
   abrirContratos();
 }
+function ativarNotificacoes(){
+  if (!('Notification' in window)) { mostrarToast('Este navegador não suporta notificações.', 'aviso'); return; }
+  Notification.requestPermission().then(function(p){
+    if (p === 'granted') { mostrarToast('Notificações ativadas.', 'sucesso'); verificarVencimentos(); }
+    else mostrarToast('Permissão de notificação não concedida.', 'aviso');
+  });
+}
+function verificarVencimentos(){
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  var em7 = new Date(Date.now() + 7*86400000);
+  contratosSalvos().forEach(function(c){
+    if (!c.vencimento || c.status === 'Guardado') return;
+    var venc = new Date(c.vencimento + 'T12:00:00');
+    if (venc <= em7) {
+      try { new Notification('Macrus — contrato vencendo', { body: c.nome + ' vence em ' + venc.toLocaleDateString('pt-BR') + '. Status: ' + c.status }); } catch(e){}
+    }
+  });
+}
+document.addEventListener('DOMContentLoaded', function(){ setTimeout(verificarVencimentos, 3000); });
 function mostrarFontesNoDrawer(fontes){
   var conteudo = document.getElementById('drawerContent');
   conteudo.innerHTML = '';
