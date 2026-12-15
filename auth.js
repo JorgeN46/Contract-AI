@@ -284,7 +284,7 @@ async function mostrarCaptcha() {
             macrusCaptchaWidgetId = window.turnstile.render('#turnstileWidget', {
                 sitekey: siteKey,
                 theme: 'dark',
-                callback: function (token) { macrusCaptchaToken = token; },
+                callback: function (token) { macrusCaptchaToken = token; mostrarFeedbackLogin('Verificação concluída. Enviando...', 'info'); setTimeout(function(){ submitLogin(); }, 300); },
                 'expired-callback': function () { macrusCaptchaToken = null; },
                 'error-callback': function (codigo) { macrusCaptchaToken = null; mostrarFeedbackLogin('Verificação de segurança indisponível (código ' + (codigo || 'desconhecido') + ').', 'erro'); }
             });
