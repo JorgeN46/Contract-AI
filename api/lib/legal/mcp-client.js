@@ -45,7 +45,11 @@ async function buscarLeisRelevantes(textoClausula) {
         // Desconecta para liberar a sessão
         await client.close();
 
-        return normalizarResultado(result);
+        const normalizado = normalizarResultado(result);
+        console.log('⚖️ MCP leis: content=' + (Array.isArray(result && result.content) ? result.content.length : '-') +
+            ' structured=' + (result && result.structuredContent ? Object.keys(result.structuredContent).join(',') : '-') +
+            ' isError=' + !!(result && result.isError) + ' normalizados=' + normalizado.length);
+        return normalizado;
     } catch (error) {
         console.error("❌ Erro ao buscar leis no MCP via SDK:", error.message);
         return [];
@@ -74,7 +78,16 @@ function normalizarItem(item) {
         const linkBruto = item.link || item.url || item.fonte || null;
         const link = (typeof linkBruto === 'string' && /^https:\/\/([a-z0-9-]+\.)*planalto\.gov\.br\//i.test(linkBruto)) ? linkBruto : null;
         const textoFinal = typeof texto === 'string' ? texto.trim() : '';
-        if (!textoFinal && !norma) return null;
+        if (!textoFinal && !norma) {
+            // Objeto embrulho (ex.: {resultados:[...]}): procura listas dentro dele.
+            for (const chave of Object.keys(item)) {
+                if (Array.isArray(item[chave]) && item[chave].length > 0) {
+                    const dentro = normalizarResultado(item[chave]);
+                    if (dentro.length > 0) return dentro;
+                }
+            }
+            return null;
+        }
         return { norma, citacao, texto: textoFinal, link };
     }
     return null;
