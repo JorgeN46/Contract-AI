@@ -2,7 +2,27 @@
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-async function buscarLeisRelevantes(textoClausula) {
+
+// O leis-mcp: buscar_texto SEM norma busca só nas normas em cache local do
+// servidor (vazio no Railway). Com norma, baixa sob demanda. Por isso
+// detectamos os temas do contrato e buscamos termo curto dentro da norma certa.
+const TEMAS_LEGAIS = [
+    { norma: 'CLT', consulta: 'vínculo empregatício', sinais: ['pejotiza', 'pessoa jurídica', 'prestador de serviço', 'subordina', 'jornada', 'horas extras', 'férias', 'fgts', 'rescisão do contrato de trabalho'] },
+    { norma: 'CDC', consulta: 'cláusulas abusivas', sinais: ['consumidor', 'fornecedor', 'produto', 'serviço prestado ao consumidor'] },
+    { norma: 'LGPD', consulta: 'tratamento de dados pessoais', sinais: ['dados pessoais', 'lgpd', 'controlador', 'operador de dados', 'titular dos dados'] },
+    { norma: 'código civil', consulta: 'rescisão do contrato', sinais: ['multa', 'rescisão', 'cláusula penal', 'inadimplemento', 'vigência', 'renovação automática'] },
+    { norma: 'Lei 8.245/91', consulta: 'locação', sinais: ['locação', 'locador', 'locatário', 'aluguel', 'imóvel'] },
+    { norma: 'Lei 14.133/2021', consulta: 'licitação', sinais: ['licitação', 'pregão', 'administração pública', 'edital'] },
+];
+function temasDoContrato(texto) {
+    const t = String(texto || '').toLowerCase();
+    const achados = TEMAS_LEGAIS.filter(function(tema){
+        return tema.sinais.some(function(s){ return t.includes(s); });
+    });
+    return (achados.length ? achados : [TEMAS_LEGAIS[3]]).slice(0, 4);
+}
+
+async function buscarLeisRelevantes(textoContrato) {
     const MCP_URL = process.env.LEIS_MCP_URL;
     const MCP_API_KEY = process.env.LEIS_API_KEY;
 
@@ -33,23 +53,23 @@ async function buscarLeisRelevantes(textoClausula) {
         // Conecta (faz o handshake initialize)
         await client.connect(transport);
         
-        // Chama a ferramenta de busca
-        const result = await client.callTool({
-            name: "buscar_texto",
-            arguments: {
-                consulta: textoClausula,
-                limite: 3
+        const temas = temasDoContrato(textoContrato);
+        const todas = [];
+        for (const tema of temas) {
+            try {
+                const result = await client.callTool({
+                    name: "buscar_texto",
+                    arguments: { consulta: tema.consulta, norma: tema.norma, limite: 3 }
+                });
+                const normalizado = normalizarResultado(result);
+                console.log('⚖️ MCP leis ' + tema.norma + ': normalizados=' + normalizado.length);
+                todas.push.apply(todas, normalizado);
+            } catch (e) {
+                console.error('❌ MCP leis ' + tema.norma + ':', e.message);
             }
-        });
-
-        // Desconecta para liberar a sessão
+        }
         await client.close();
-
-        const normalizado = normalizarResultado(result);
-        console.log('⚖️ MCP leis: content=' + (Array.isArray(result && result.content) ? result.content.length : '-') +
-            ' structured=' + (result && result.structuredContent ? Object.keys(result.structuredContent).join(',') : '-') +
-            ' isError=' + !!(result && result.isError) + ' normalizados=' + normalizado.length);
-        return normalizado;
+        return todas;
     } catch (error) {
         console.error("❌ Erro ao buscar leis no MCP via SDK:", error.message);
         return [];
@@ -59,6 +79,9 @@ async function buscarLeisRelevantes(textoClausula) {
 // O SDK MCP devolve result.content como [{type:'text', text:'...'}] (e às
 // vezes structuredContent). O chat espera objetos {norma, citacao, texto, link}.
 // Sem esta normalização, tudo virava "undefined" no prompt da IA.
+function linkOficial(url) {
+    return (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*(planalto\.gov\.br|normas\.leg\.br|senado\.leg\.br|camara\.leg\.br)\//i.test(url)) ? url : null;
+}
 function normalizarItem(item) {
     if (!item) return null;
     if (typeof item === 'string') {
@@ -73,10 +96,22 @@ function normalizarItem(item) {
         if (item.type === 'text' && typeof item.text === 'string') {
             return normalizarItem(item.text);
         }
-        const norma = item.norma || item.lei || item.titulo || item.title || null;
+        if (item.norma && typeof item.norma === 'object' && Array.isArray(item.ocorrencias)) {
+            const titulo = item.norma.titulo || item.norma.nome || null;
+            const fonte = item.norma.fonte || item.norma.link || null;
+            return item.ocorrencias.map(function(oc){
+                return {
+                    norma: titulo,
+                    citacao: oc.artigo ? ('Art. ' + oc.artigo) : null,
+                    texto: String(oc.trecho || '').trim(),
+                    link: linkOficial(fonte)
+                };
+            }).filter(function(x){ return x.texto || x.norma; });
+        }
+        const norma = (typeof item.norma === 'string' ? item.norma : null) || item.lei || item.titulo || item.title || null;
         const citacao = item.citacao || item.artigo || item.article || null;
         const linkBruto = item.link || item.url || item.fonte || null;
-        const link = (typeof linkBruto === 'string' && /^https:\/\/([a-z0-9-]+\.)*planalto\.gov\.br\//i.test(linkBruto)) ? linkBruto : null;
+        const link = (typeof linkBruto === 'string' && /^https:\/\/([a-z0-9-]+\.)*(planalto\.gov\.br|normas\.leg\.br|senado\.leg\.br|camara\.leg\.br)\//i.test(linkBruto)) ? linkBruto : null;
         const textoFinal = typeof texto === 'string' ? texto.trim() : '';
         if (!textoFinal && !norma) {
             // Objeto embrulho (ex.: {resultados:[...]}): procura listas dentro dele.
