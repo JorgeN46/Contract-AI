@@ -115,7 +115,12 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
                 }
             }
 
-            const resultadosLeis = [await buscarLeisRelevantes(fileText), fontesInternacionais(fileText)];
+            // País primeiro: contrato estrangeiro não gasta busca/memória com lei BR.
+            const fontesPais = fontesInternacionais(fileText);
+            const ehBrasil = /brasil|brazil|clt|lgpd|código civil brasileiro/i.test(fileText) || fontesPais.length === 0;
+            const resultadosLeis = ehBrasil
+                ? [await buscarLeisRelevantes(fileText), fontesPais]
+                : [fontesPais];
 
             let todasAsLeis = [];
             resultadosLeis.forEach(leis => {
