@@ -69,22 +69,23 @@ async function buscarLeisRelevantes(textoContrato) {
         const temas = temasDoContrato(textoContrato);
         console.log('⚖️ MCP leis: idioma=' + idioma + ' temas=' + temas.map(function(t){ return t.norma; }).join(','));
         const todas = [];
+        // Consultas em paralelo com teto de tempo: RAG lento não pode
+        // segurar a resposta nem estourar o tempo da função.
+        const chamadas = [];
         for (const tema of temas) {
-            try {
-                let normalizado = [];
-                for (const consulta of (tema.consultas || [tema.consulta])) {
-                    const result = await client.callTool({
-                        name: "buscar_texto",
-                        arguments: { consulta: consulta, norma: tema.norma, limite: 2 }
-                    });
-                    normalizado = normalizado.concat(normalizarResultado(result));
-                }
-                console.log('⚖️ MCP leis ' + tema.norma + ': normalizados=' + normalizado.length);
-                todas.push.apply(todas, normalizado);
-            } catch (e) {
-                console.error('❌ MCP leis ' + tema.norma + ':', e.message);
+            for (const consulta of (tema.consultas || [tema.consulta])) {
+                chamadas.push(
+                    Promise.race([
+                        client.callTool({ name: "buscar_texto", arguments: { consulta: consulta, norma: tema.norma, limite: 2 } }),
+                        new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('timeout MCP')); }, 8000); })
+                    ]).then(function(result){ return normalizarResultado(result); })
+                      .catch(function(e){ console.error('❌ MCP leis ' + tema.norma + ':', e.message); return []; })
+                );
             }
         }
+        const resultados = await Promise.all(chamadas);
+        resultados.forEach(function(r){ todas.push.apply(todas, r); });
+        console.log('⚖️ MCP leis total normalizados=' + todas.length);
         await client.close();
         return todas;
     } catch (error) {

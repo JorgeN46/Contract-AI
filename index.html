@@ -2529,6 +2529,10 @@ async function chamarIA(mensagemUsuario){
     const matchImagemFinal = textoFinalLimpo.match(/<IMAGE_GENERATED>(.*?)<\/IMAGE_GENERATED>/);
     if (matchImagemFinal) { urlImagemGerada = matchImagemFinal[1]; textoFinalLimpo = textoFinalLimpo.replace(matchImagemFinal[0], ''); }
 
+    if (!limparBastidor(textoFinalLimpo).trim() && !urlImagemGerada) {
+      textoFinalLimpo = '⚠️ O modelo não retornou resposta desta vez. Sua mensagem foi mantida — envie novamente para tentar de novo.';
+      mostrarToast('O modelo não respondeu. Tente enviar novamente.', 'aviso');
+    }
     let htmlFinal = DOMPurify.sanitize(marked.parse(limparBastidor(textoFinalLimpo).trim()));
 
     // 👇 Transforma links em clicáveis no HTML final
