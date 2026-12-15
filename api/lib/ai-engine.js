@@ -36,12 +36,39 @@ const ALLOWED_DEV_MODELS = [
   'openai/gpt-4o-mini' 
 ];
 
+// Painel de modelos livre para todos os usuários: cada plano pode escolher
+// manualmente entre os modelos da sua lista (a mesma que a tela mostra).
+// Modelo fora da lista do plano é ignorado e cai no roteador automático.
+const ALLOWED_MODELS_BY_PLAN = {
+  free: [
+    'google/gemini-3.8-flash',
+    'meta-llama/llama-3.3-70b-instruct:free'
+  ],
+  essencial: [
+    'google/gemini-3.8-flash',
+    'deepseek/deepseek-v4.1-flash-1017',
+    'z-ai/glm-5.3-flashx-legal'
+  ],
+  profissional: [
+    'google/gemini-3.8-flash',
+    'deepseek/deepseek-v4.1-flash-1017',
+    'z-ai/glm-5.3-flashx-legal',
+    'anthropic/claude-opus-5.5'
+  ]
+};
+
 function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
-  if (isAdmin && developerModel && ALLOWED_DEV_MODELS.includes(developerModel)) {
-    return { modelo: developerModel, isForced: true };
+  const plano = planoUsuario || 'free';
+
+  if (developerModel) {
+    const permitidos = isAdmin
+      ? ALLOWED_DEV_MODELS
+      : (ALLOWED_MODELS_BY_PLAN[plano] || ALLOWED_MODELS_BY_PLAN.free);
+    if (permitidos.includes(developerModel)) {
+      return { modelo: developerModel, isForced: true };
+    }
   }
 
-  const plano = planoUsuario || 'free';
   const mapaDoPlano = MODEL_MATRIX[plano] || MODEL_MATRIX.free;
   const modosValidos = ['padrao', 'leitura', 'refinamento', 'premium', 'memoria', 'juridico', 'segunda_opiniao'];
   const modo = modosValidos.includes(modoSelecionado) ? modoSelecionado : 'padrao';
