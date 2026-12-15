@@ -523,7 +523,7 @@
 </button>
 
 
-<div style="display:flex;gap:8px;justify-content:center;margin:0 auto 8px"><button id="btnPlaybook" onclick="abrirPlaybook()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Playbook</button></div>
+<div style="display:flex;gap:8px;justify-content:center;margin:0 auto 8px"><button id="btnContratos" onclick="abrirContratos()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Contratos</button><button id="btnPlaybook" onclick="abrirPlaybook()" style="padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer">Playbook</button></div>
 <div id="planoSaldoChip" onclick="go('settings-planos'); carregarDadosPlano();" title="Ver planos e créditos" style="display:none;align-self:center;margin:0 auto 8px;padding:5px 14px;border-radius:99px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.65);font-size:12px;cursor:pointer;width:fit-content"></div>
 <div class="chat-bar">
     <button class="chat-plus" title="Anexar" onclick="toggleAttachMenu(event)">+</button>
@@ -2370,6 +2370,44 @@ function salvarPlaybook(){
   var texto = document.getElementById('playbookTexto').value.slice(0, 4000);
   localStorage.setItem('contractai_playbook', texto);
   mostrarToast('Playbook salvo.', 'sucesso');
+}
+function contratosSalvos(){ try { return JSON.parse(localStorage.getItem('contractai_contratos') || '[]'); } catch(e){ return []; } }
+function abrirContratos(){
+  var lista = contratosSalvos();
+  var hoje = new Date(); var em30 = new Date(Date.now() + 30*86400000);
+  var itens = lista.map(function(c, i){
+    var venc = c.vencimento ? new Date(c.vencimento + 'T12:00:00') : null;
+    var alerta = venc && venc <= em30 ? ' <span style="color:#f59e0b">⚠️ vence ' + venc.toLocaleDateString('pt-BR') + '</span>' : (venc ? ' <span style="color:rgba(255,255,255,0.5)">vence ' + venc.toLocaleDateString('pt-BR') + '</span>' : '');
+    var nome = String(c.nome || '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    return '<div style="padding:10px;border:1px solid rgba(255,255,255,0.1);border-radius:10px;margin-bottom:8px"><strong>' + nome + '</strong> — ' + c.status + alerta
+      + ' <button onclick="avancarContrato(' + i + ')" style="margin-left:8px;padding:3px 10px;border-radius:99px;background:rgba(37,99,235,0.2);color:#7db4ff;border:1px solid rgba(37,99,235,0.4);cursor:pointer">Avançar</button></div>';
+  }).join('') || '<p style="color:rgba(255,255,255,0.6);font-size:13px">Nenhum contrato no fluxo ainda.</p>';
+  var html = '<p style="color:rgba(255,255,255,0.7);font-size:13px">Fluxo: Rascunho → Em revisão → Aprovado → Assinado → Guardado, com alerta de vencimento em 30 dias.</p>'
+    + '<input id="contratoNome" placeholder="Nome do contrato" style="width:100%;background:rgba(255,255,255,0.05);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px;margin-bottom:8px">'
+    + '<input id="contratoVencimento" type="date" style="width:100%;background:rgba(255,255,255,0.05);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px;margin-bottom:8px">'
+    + '<button onclick="adicionarContrato()" style="padding:8px 18px;border-radius:99px;background:#2563eb;color:#fff;border:none;cursor:pointer;margin-bottom:14px">Adicionar ao fluxo</button>'
+    + itens;
+  document.getElementById('drawerContent').innerHTML = html;
+  abrirDrawer();
+}
+function adicionarContrato(){
+  var nome = document.getElementById('contratoNome').value.trim();
+  if (!nome) { mostrarToast('Dê um nome ao contrato.', 'aviso'); return; }
+  var lista = contratosSalvos();
+  if (lista.length >= 200) { mostrarToast('Limite de contratos atingido.', 'aviso'); return; }
+  lista.push({ nome: nome.slice(0,120), status: 'Rascunho', vencimento: document.getElementById('contratoVencimento').value || '' });
+  localStorage.setItem('contractai_contratos', JSON.stringify(lista));
+  mostrarToast('Contrato adicionado ao fluxo.', 'sucesso');
+  abrirContratos();
+}
+function avancarContrato(i){
+  var etapas = ['Rascunho','Em revisão','Aprovado','Assinado','Guardado'];
+  var lista = contratosSalvos();
+  if (!lista[i]) return;
+  var atual = etapas.indexOf(lista[i].status);
+  if (atual < etapas.length - 1) lista[i].status = etapas[atual + 1];
+  localStorage.setItem('contractai_contratos', JSON.stringify(lista));
+  abrirContratos();
 }
 function mostrarFontesNoDrawer(fontes){
   var conteudo = document.getElementById('drawerContent');
