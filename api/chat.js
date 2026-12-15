@@ -95,13 +95,13 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     let fontesConsultadas = [];
     // 7. INTEGRAÇÃO COM O SERVIDOR DE LEIS (RAG)
     // ==========================================
-    const isAnalise = (modoParaRoteamento === 'leitura' || mode === 'premium');
+    const isAnalise = (mode !== 'memoria'); // RAG sempre que houver documento anexado, em qualquer modo
 
     if (isAnalise && fileText && fileText.trim().length > 1000) {
         console.log("⚖️ Iniciando varredura de leis...");
         try {
             const MAX_CHUNKS = 6; 
-            const CHUNK_SIZE = 3000; 
+            const CHUNK_SIZE = 1200; // consulta curta busca melhor no servidor de leis 
             let trechosParaBuscar = [];
 
             if (fileText.length <= CHUNK_SIZE) {
