@@ -187,6 +187,7 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({
         erro: 'captcha',
         captchaExigido: true,
+        detalhe: (codigoErro + ' ' + mensagemErro).trim().slice(0, 200),
         tentativasRestantes: restantesAposFalhas(Math.max(1, falhasPar.total)),
       });
     }
