@@ -336,6 +336,17 @@ async function submitLogin(event) {
     mostrarFeedbackLogin('', 'info');
 
     try {
+        // Criar conta direto no Supabase (sistema antigo), com token do captcha
+        if (modo === 'criar') {
+            if (!macrusCaptchaToken) { await mostrarCaptcha(); mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro'); return; }
+            var cadastro = await supabase.auth.signUp({ email: email, password: senha, options: { captchaToken: macrusCaptchaToken, emailRedirectTo: location.origin } });
+            macrusCaptchaToken = null;
+            if (cadastro.error) { mostrarFeedbackLogin('Erro ao criar conta: ' + cadastro.error.message, 'erro'); await mostrarCaptcha(); return; }
+            if (campoSenha) campoSenha.value = '';
+            if (cadastro.data && cadastro.data.session) { mostrarFeedbackLogin('Conta criada. Bem-vindo ao Macrus!', 'sucesso'); go('dashboard'); }
+            else { mostrarFeedbackLogin('Conta criada! Verifique seu e-mail para confirmar o cadastro. Confira também a pasta de spam.', 'info'); trocarAbaLogin('entrar'); }
+            return;
+        }
         var resposta = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
