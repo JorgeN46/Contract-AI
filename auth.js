@@ -388,7 +388,7 @@ async function submitLogin(event) {
             return;
         }
         if (dados.erro === 'captcha') {
-            mostrarFeedbackLogin('Complete a verificação de segurança para continuar.', 'erro');
+            mostrarFeedbackLogin('Complete a verificação de segurança para continuar.' + (dados.detalhe ? ' (' + dados.detalhe + ')' : ''), 'erro');
             return;
         }
         mostrarFeedbackLogin('Não foi possível continuar agora. Verifique sua conexão e tente novamente.', 'erro');
