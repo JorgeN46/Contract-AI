@@ -1,3 +1,15 @@
+// Confirmacao de e-mail: link com token_hash confirma e cria sessao
+document.addEventListener('DOMContentLoaded', async function () {
+    var params = new URLSearchParams(window.location.search);
+    var tokenHash = params.get('token_hash');
+    if (!tokenHash) return;
+    var tipo = params.get('type') || 'email';
+    var resultado = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo });
+    history.replaceState({}, '', window.location.pathname);
+    if (resultado.error) mostrarFeedbackLogin('Link de confirmação inválido ou expirado. Tente entrar ou crie a conta de novo.', 'erro');
+    else { mostrarFeedbackLogin('E-mail confirmado. Bem-vindo ao Macrus!', 'sucesso'); go('dashboard'); }
+});
+
 // ==========================================
 // 1. FUNÇÕES AUXILIARES (Globais)
 // ==========================================
