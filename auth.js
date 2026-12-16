@@ -356,7 +356,7 @@ async function submitLogin(event) {
             if (cadastro.error) { mostrarFeedbackLogin('Erro ao criar conta: ' + cadastro.error.message, 'erro'); await mostrarCaptcha(); return; }
             if (campoSenha) campoSenha.value = '';
             if (cadastro.data && cadastro.data.session) { mostrarFeedbackLogin('Conta criada. Bem-vindo ao Macrus!', 'sucesso'); go('dashboard'); }
-            else { mostrarFeedbackLogin('Conta criada! Verifique seu e-mail para confirmar o cadastro. Confira também a pasta de spam.', 'info'); trocarAbaLogin('entrar'); }
+            else { mostrarFeedbackLogin('Conta criada! Enviamos um link de confirmação para ' + email + '. Abra sua caixa de entrada e clique no link para ativar a conta. Se não encontrar, confira a pasta de spam.', 'sucesso'); if (typeof mostrarToast === 'function') mostrarToast('Confirme seu e-mail na caixa de entrada para ativar a conta.', 'sucesso'); trocarAbaLogin('entrar'); }
             return;
         }
         var resposta = await fetch('/api/login', {
