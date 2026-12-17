@@ -1303,7 +1303,7 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 #screen-landing .l1-cta{text-align:center;padding:105px 0}.l1-cta p{color:var(--muted);font-size:20px}
 #screen-landing footer{border-top:1px solid rgba(255,255,255,.07);padding:34px 0;color:var(--faint);font-size:14px}.l1-footer-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
-#screen-landing .l1-logo-img{display:inline-block;width:40px;height:40px;border-radius:12px;background:#050b1d url(/logo-macrus.jpg) center/cover no-repeat;box-shadow:0 10px 30px rgba(91,140,255,.25);flex:0 0 auto}
+#screen-landing .l1-logo-img{display:inline-block;width:40px;height:40px;border-radius:12px;background:#050b1d url(/logo-macrus.svg) center/cover no-repeat;box-shadow:0 10px 30px rgba(91,140,255,.25);flex:0 0 auto}
 #screen-landing .l1-logo-img.l1-sm{width:26px;height:26px;border-radius:8px}.l1-footer-logo{display:flex;align-items:center;gap:10px;color:#dbe4f3;font-weight:750}
 
 /* Hero: tela oficial do Macrus (exemplo) */
