@@ -4814,10 +4814,18 @@ async function aoFixarArquivo(input){var file=input.files&&input.files[0];input.
 function abrirFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;document.getElementById('fixadoNome').textContent=salvo.nome||'Documento';document.getElementById('fixadoEditor').innerHTML=sanitizarFixado(salvo.html||'');var p=document.getElementById('painelFixado');p.style.display='flex';document.getElementById('btnReabrirFixado').style.display='none'}
 function fecharFixado(){salvarFixado();document.getElementById('painelFixado').style.display='none';document.getElementById('btnReabrirFixado').style.display='block'}
 var fixadoTimer=null;
-function salvarFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;salvo.html=sanitizarFixado(document.getElementById('fixadoEditor').innerHTML).slice(0,600000);localStorage.setItem('contractai_fixado',JSON.stringify(salvo))}
+function salvarFixado(){if(document.getElementById('painelFixado').style.display!=='flex')return;var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;salvo.html=sanitizarFixado(document.getElementById('fixadoEditor').innerHTML).slice(0,600000);localStorage.setItem('contractai_fixado',JSON.stringify(salvo))}
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='fixadoEditor'){clearTimeout(fixadoTimer);fixadoTimer=setTimeout(salvarFixado,800)}});
 function baixarFixado(){salvarFixado();var salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'{}');var blob=new Blob(['<html><head><meta charset="utf-8"></head><body>'+sanitizarFixado(salvo.html||'')+'</body></html>'],{type:'application/msword'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(salvo.nome||'documento').replace(/\.[^.]+$/,'')+'-editado.doc';a.click();URL.revokeObjectURL(a.href)}
-setInterval(function(){var d=document.getElementById('screen-dashboard');var aberto=document.getElementById('painelFixado').style.display==='flex';document.getElementById('btnReabrirFixado').style.display=(!aberto&&d&&d.style.display!=='none'&&localStorage.getItem('contractai_fixado'))?'block':'none'},1000);
+setInterval(function(){var d=document.getElementById('screen-dashboard');var aberto=document.getElementById('painelFixado').style.display==='flex';document.getElementById('btnReabrirFixado').style.display=(!aberto&&d&&(d.style.display==='block'||d.classList.contains('active'))&&localStorage.getItem('contractai_fixado'))?'block':'none'},1000);
+</script>
+
+<div id="abasFixado" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;background:rgba(11,18,32,.92);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:4px;gap:4px">
+  <button id="abaDocumento" onclick="salvarFixado();abrirFixado()" style="border:0;border-radius:99px;padding:9px 18px;background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font-size:14px">Documento</button>
+  <button id="abaAnalise" onclick="fecharFixado()" style="border:0;border-radius:99px;padding:9px 18px;background:#45d6c4;color:#04201b;cursor:pointer;font-size:14px;font-weight:600">Análise</button>
+</div>
+<script>
+setInterval(function(){var abas=document.getElementById('abasFixado');if(!abas)return;var d=document.getElementById('screen-dashboard');var tem=!!localStorage.getItem('contractai_fixado');var noApp=d&&(d.style.display==='block'||d.classList.contains('active'));abas.style.display=(tem&&noApp&&window.innerWidth<=760)?'flex':'none';var aberto=document.getElementById('painelFixado').style.display==='flex';document.getElementById('abaDocumento').style.background=aberto?'#45d6c4':'rgba(255,255,255,.06)';document.getElementById('abaDocumento').style.color=aberto?'#04201b':'#fff';document.getElementById('abaAnalise').style.background=aberto?'rgba(255,255,255,.06)':'#45d6c4';document.getElementById('abaAnalise').style.color=aberto?'#fff':'#04201b'},600);
 </script>
 </body>
 </html>
