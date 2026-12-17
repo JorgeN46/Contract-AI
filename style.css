@@ -1405,3 +1405,4 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 
 #fixadoEditor{background:#fff;color:#111;margin:24px;border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 @media (max-width:760px){#fixadoMiniaturas{display:none!important}#fixadoEditor{margin:12px}}
+.fixado-bloco:hover{background:rgba(69,214,196,.08)}
