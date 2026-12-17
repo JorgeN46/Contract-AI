@@ -4763,19 +4763,24 @@ const examples=[
 const body=document.getElementById('l1-chatBody'),label=document.getElementById('l1-exampleLabel'),bar=document.getElementById('l1-progressBar');
 const tabs=[...document.querySelectorAll('[data-example]')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let current=0,timer=null,started=0;const DURATION=6500;
+let current=0,timer=null,started=0,shellVisible=true;const DURATION=6500;
 function show(i){
  current=i;body.innerHTML=examples[i].html;label.textContent=examples[i].label;
  tabs.forEach((t,j)=>t.classList.toggle('l1-active',i===j));
- if(!reduced){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${DURATION}ms linear`;bar.style.width='100%'})}
+ if(!reduced){bar.style.transition='none';bar.style.transform='scaleX(0)';requestAnimationFrame(()=>{bar.style.transition=`transform ${DURATION}ms linear`;bar.style.transform='scaleX(1)'})}
 }
-function play(){if(reduced)return;const L=document.getElementById('screen-landing');if(!L||L.style.display==='none'||document.hidden){clearInterval(timer);timer=setInterval(()=>{const l=document.getElementById('screen-landing');if(l&&l.style.display!=='none'&&!document.hidden)play()},1000);return}clearInterval(timer);timer=setInterval(()=>show((current+1)%examples.length),DURATION)}
+function landingAtiva(){const L=document.getElementById('screen-landing');return !!L&&L.style.display!=='none'&&!document.hidden}
+function freezeBar(){const m=getComputedStyle(bar).transform;bar.style.transition='none';bar.style.transform=m&&m!=='none'?m:'scaleX(0)'}
+function pause(){clearInterval(timer);timer=null;if(!reduced)freezeBar()}
+function play(){if(reduced)return;if(!landingAtiva()||!shellVisible){pause();timer=setInterval(()=>{if(landingAtiva()&&shellVisible){show(current);play()}},1000);return}clearInterval(timer);timer=setInterval(()=>show((current+1)%examples.length),DURATION)}
 tabs.forEach(t=>t.addEventListener('click',()=>{show(+t.dataset.example);play()}));
 const shell=document.querySelector('.l1-chat-shell');
-shell.addEventListener('mouseenter',()=>clearInterval(timer));
-shell.addEventListener('mouseleave',play);
-shell.addEventListener('focusin',()=>clearInterval(timer));
-shell.addEventListener('focusout',play);
+shell.addEventListener('mouseenter',pause);
+shell.addEventListener('mouseleave',()=>{if(shellVisible)show(current);play()});
+shell.addEventListener('focusin',pause);
+shell.addEventListener('focusout',()=>{if(shellVisible)show(current);play()});
+new IntersectionObserver(es=>es.forEach(e=>{const v=e.isIntersecting;if(v===shellVisible)return;shellVisible=v;if(v){show(current);play()}else pause()}),{threshold:.15}).observe(shell);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(shellVisible){show(current);play()}});
 show(0);play();
 
 const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('l1-in');io.unobserve(e.target)}}),{threshold:.12});
