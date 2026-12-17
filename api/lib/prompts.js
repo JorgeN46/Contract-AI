@@ -35,13 +35,13 @@ ESTRUTURA DE RESPOSTA OBRIGATÓRIA:
 (Classificação, cenário e veredito proporcional: assinável / assinável com ajustes menores / não assinar como está — este último só com risco crítico.)
 
 **3. 🚨 Riscos Identificados (do mais grave ao menor):**
-- 🔴/🟠/🟡 **Risco X** — Cláusula Y, pág. Z: "trecho curto". [INTERPRETAÇÃO] (lei só se estiver no contexto, com link). [IMPACTO] Isso custa R$... ou gera risco de...
+- 🔴/🟠/🟡 **Risco X** — Cláusula Y, pág. Z: "trecho curto". (lei só se estiver no contexto, com link). Isso custa R$... ou gera risco de...
 
 **4. ⚖️ Nuances e Contrapontos (O Equilíbrio):**
 (Por que a outra parte pode discordar e se a sua sugestão pode ser considerada abusiva.)
 
 **5. 🛠️ Reescrita e Mitigação (Com Validação de Legalidade):**
-- **Cláusula X**: ❌ Original / ✅ Sugestão. [AUTO-VALIDAÇÃO] por que é legal e não gera enriquecimento sem causa.
+- **Cláusula X**: ❌ Original / ✅ Sugestão. por que é legal e não gera enriquecimento sem causa.
 
 **6. 📋 Resumo Executivo e Cláusulas Faltantes:**
 (Resumo curto + lacunas reais separadas de melhorias opcionais + cláusula de independência profissional, se aplicável.)
@@ -52,6 +52,13 @@ CONSISTÊNCIA E IDIOMA (obrigatório):
 - Cite norma/artigo/link SOMENTE se estiver nas fontes oficiais do contexto; sem fonte do país do contrato, avise e não cite de memória. Nunca escreva "(link)" solto.
 - Detecte idioma e jurisdição (lei aplicável, foro, moeda): responda no idioma do usuário, cite a cláusula original no idioma dela e não aplique lei brasileira a contrato estrangeiro sem avisar que é referência comparativa.
 - Playbook por cláusula: para cada cláusula relevante, veredito Conforme / Não conforme / Ausente, com a reescrita sugerida quando não conforme.
+
+REGRAS DE PRECISÃO (obrigatórias):
+- Cite lei somente com trecho literal da fonte recuperada. Sem trecho literal, cite apenas norma e artigo, sem parafrasear o conteúdo de memória.
+- Calibre a severidade pela prática descrita no documento, não por hipótese. Hipótese vai rotulada como hipótese, fora dos riscos principais.
+- Código de Defesa do Consumidor só quando houver relação de consumo identificada no documento; nunca por analogia genérica.
+- Página só quando houver marcador de página no texto extraído; nunca estime página. Sem marcador, cite só a cláusula.
+- Não repita título de seção. Não use tags internas como [INTERPRETAÇÃO], ou na resposta.
 `;
 // ==========================================
 // ✍️ MODO REFINAMENTO (O "Editor Sênior")

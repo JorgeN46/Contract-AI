@@ -2237,7 +2237,7 @@ function adicionarMensagemUsuario(texto){
 }
 // Remove bastidor (pensamento interno, marcadores, metadados) de qualquer
 // resposta, venha ela do stream, do histórico ou de conversa antiga salva.
-function limparBastidor(texto){
+function limparBastidor(texto){texto=String(texto||'').replace(/\[(INTERPRETAÇÃO|IMPACTO|AUTO-VALIDAÇÃO)\]\s*/g,'');var _linhas=texto.split('\n'),_vistos={};texto=_linhas.filter(function(l){var t=l.trim();if(/^#{1,3}\s/.test(t)||/^\d+\.\s/.test(t)&&t.length<80){if(_vistos[t])return false;_vistos[t]=1}return true}).join('\n');
   return String(texto || '')
     .replace(/\[PENSAMENTO INTERNO\][\s\S]*?\[RESPOSTA FINAL\]/g, '')
     .replace(/\[PENSAMENTO INTERNO\][\s\S]*$/g, '')
