@@ -4821,7 +4821,7 @@ function abrirFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem(
 function fecharFixado(){salvarFixado();document.getElementById('painelFixado').style.display='none';document.body.classList.remove('fixado-aberto');document.getElementById('btnReabrirFixado').style.display='block'}
 var fixadoTimer=null;
 function salvarFixado(){if(document.getElementById('painelFixado').style.display!=='flex')return;var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;salvo.html=sanitizarFixado(document.getElementById('fixadoEditor').innerHTML).slice(0,600000);localStorage.setItem('contractai_fixado',JSON.stringify(salvo))}
-document.addEventListener('input',function(e){if(e.target&&e.target.id==='fixadoEditor'){clearTimeout(fixadoTimer);fixadoTimer=setTimeout(salvarFixado,800)}});
+document.addEventListener('input',function(e){if(e.target&&(e.target.id==='fixadoEditor'||e.target.classList.contains('fixado-bloco'))){clearTimeout(fixadoTimer);fixadoTimer=setTimeout(salvarFixado,800)}});
 function baixarFixado(){salvarFixado();var salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'{}');var blob=new Blob(['<html><head><meta charset="utf-8"></head><body>'+sanitizarFixado(salvo.html||'')+'</body></html>'],{type:'application/msword'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(salvo.nome||'documento').replace(/\.[^.]+$/,'')+'-editado.doc';a.click();URL.revokeObjectURL(a.href)}
 setInterval(function(){var d=document.getElementById('screen-dashboard');var aberto=document.getElementById('painelFixado').style.display==='flex';document.getElementById('btnReabrirFixado').style.display=(!aberto&&d&&(d.style.display==='block'||d.classList.contains('active'))&&localStorage.getItem('contractai_fixado'))?'block':'none'},1000);
 </script>
@@ -4852,6 +4852,12 @@ function zoomFixado(d){zoomAtualFixado=Math.min(2,Math.max(.5,zoomAtualFixado+d)
 function montarMiniaturas(){var m=document.getElementById('fixadoMiniaturas');m.innerHTML='';var paginas=document.querySelectorAll('#fixadoVisual canvas');if(!paginas.length){m.style.display='none';return}m.style.display='flex';m.style.gap='8px';paginas.forEach(function(c,i){var t=document.createElement('canvas');t.width=60;t.height=Math.max(40,60*c.height/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);t.style.cssText='width:72px;flex:0 0 auto;display:block;margin:0;background:#fff;border-radius:4px;cursor:pointer;border:2px solid transparent';t.title='Página '+(i+1);t.onclick=function(){c.scrollIntoView({behavior:'smooth'});m.querySelectorAll('canvas').forEach(function(x){x.style.borderColor='transparent'});t.style.borderColor='#45d6c4'};m.appendChild(t)})}
 var _renderCloneOriginal=renderizarCloneVisual;
 renderizarCloneVisual=async function(file){await _renderCloneOriginal(file);document.querySelectorAll('#fixadoVisual canvas').forEach(function(c,i){c.style.boxShadow='0 12px 32px rgba(0,0,0,.45)';c.title='Página '+(i+1)});montarMiniaturas()};
+</script>
+
+<script>
+function montarBlocos(){var ed=document.getElementById('fixadoEditor');if(ed.dataset.blocos)return;var texto=ed.innerText;ed.innerHTML='';texto.split(/\n{2,}/).forEach(function(parte){if(!parte.trim())return;var b=document.createElement('div');b.className='fixado-bloco';b.draggable=true;b.contentEditable='true';b.textContent=parte;b.style.cssText='padding:8px;border-radius:6px;margin-bottom:8px;cursor:grab';b.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain','bloco');window._blocoArrastado=b;b.style.opacity='.5'});b.addEventListener('dragend',function(){b.style.opacity='1'});b.addEventListener('dragover',function(e){e.preventDefault();b.style.outline='2px dashed #45d6c4'});b.addEventListener('dragleave',function(){b.style.outline=''});b.addEventListener('drop',function(e){e.preventDefault();b.style.outline='';var origem=window._blocoArrastado;if(origem&&origem!==b){b.parentNode.insertBefore(origem,b);salvarFixado()}});ed.appendChild(b)});ed.dataset.blocos='1'}
+var _abrirOriginal=abrirFixado;
+abrirFixado=function(){_abrirOriginal();delete document.getElementById('fixadoEditor').dataset.blocos;montarBlocos()};
 </script>
 </body>
 </html>
