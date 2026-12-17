@@ -108,259 +108,144 @@
 </div>
 
   <!-- ============ TELA 1: LANDING ============ -->
+  <!-- ============ TELA 1: LANDING (nova, aprovada 16/12/2026) ============ -->
 <div id="screen-landing" class="screen" style="display:none;">
-  
-<header><div class="wrap"><nav>
-<a href="#" class="logo" onclick="go('landing');return false">
-  <div class="logo-mark">M</div>
-  <span style="font-size: 22px;">Macrus</span>
-</a>
-<div class="nav-links">
-<a href="#recursos">Recursos</a>
-<a href="#como-funciona">Como funciona</a>
-<a href="#precos">Preços</a>
-</div>
-<a href="#" class="btn btn-ghost btn-sm" onclick="go('login');return false">Entrar</a>
+<div class="l1-aurora" aria-hidden="true"></div>
+<header><div class="l1-wrap"><nav aria-label="Principal">
+  <a class="l1-logo" href="#l1-topo"><span class="l1-logo-img" role="img" aria-label="Logo do Macrus"></span>Macrus</a>
+  <div class="l1-nav-links"><a href="#l1-exemplos">Exemplos</a><a href="#l1-recursos">Recursos</a><a href="#l1-eficiencia">Eficiência</a><a href="#l1-planos">Planos</a></div>
+  <a class="l1-btn l1-btn-ghost l1-btn-sm" href="#" onclick="go('login');return false">Entrar</a>
+  <a class="l1-btn l1-btn-primary l1-btn-sm" href="#" onclick="go('login');return false">Começar grátis</a>
 </nav></div></header>
 
-<section class="hero"><div class="hero-bg"></div><div class="wrap hero-c">
-<div class="badge"><span class="dot"></span> ✨ A inteligência que resolve o todo</div>
-<h1>Transforme qualquer documento em <span class="grad">decisão, texto ou apresentação.</span></h1>
-<p class="lead">O Macrus lê PDFs, corrige contratos, refina textos e cria apresentações em segundos. Sua visão macro, com a precisão de uma IA avançada.</p>
-<div class="actions">
-<a href="#" class="btn btn-primary" onclick="go('login');return false">Começar agora de graça</a>
-<a href="#como-funciona" class="btn btn-ghost">Ver como funciona</a>
-</div>
-<p class="muted" style="margin-top:20px;font-size:13px">
-  Sem cartão de crédito. Seus dados são criptografados e não usados para treinar modelos públicos. <a href="#" onclick="abrirPrivacidade(event)" style="color:#7db4ff; text-decoration:underline;">Ver Política de Privacidade</a>.
-</p>
-<!-- Mockup Real do Chat -->
-<div class="wrap hero-c" style="margin-top: 60px; perspective: 1000px;">
-  <div class="mockup-real-chat">
-    
-    <!-- Área de Mensagens -->
-    <div class="mockup-chat-messages">
-      
-      <!-- Mensagem do Usuário -->
-      <div class="msg user">
-        <div class="msg-ai-content" style="padding: 0;">
-          📎 Relatório_Financeiro_Q3.pdf<br>
-          Faça um resumo executivo e aponte os riscos deste relatório.
-        </div>
-      </div>
+<main id="l1-topo">
+<section class="l1-hero"><div class="l1-wrap">
+  <div class="l1-badge l1-reveal"><span class="l1-dot"></span> Análise de contratos e documentos</div>
+  <h1 class="l1-reveal">Revise contratos com risco, fonte oficial e decisão <span class="l1-grad">na mesma tela.</span></h1>
+  <p class="l1-lead l1-reveal">Envie o contrato. O Macrus mostra os riscos, a parte do texto, a fonte oficial da lei e o que não segue as suas regras. No fim, você baixa o relatório pronto.</p>
+  <div class="l1-actions l1-reveal"><a class="l1-btn l1-btn-primary" href="#" onclick="go('login');return false">Começar agora de graça</a><a class="l1-btn l1-btn-ghost" href="#l1-exemplos">Ver uma análise</a></div>
+  <p class="l1-micro l1-reveal"><strong>Planos a partir de R$ 59,90/mês.</strong> Comece sem cartão e cancele quando quiser.</p>
 
-      <!-- Resposta da IA -->
-      <div class="msg ai">
-        <div class="ai-avatar" style="background: linear-gradient(135deg, #4f8dff, #4fd1c5);">M</div>
-        <div class="msg-ai-content">
-          <p><strong>📊 Resumo Executivo</strong></p>
-          <p>O relatório demonstra saúde financeira, mas exige atenção em duas frentes.</p>
-          
-          <ul>
-            <li><strong>✅ Crescimento:</strong> A receita líquida cresceu 18% no trimestre.</li>
-            <li><strong>⚠️ Alerta de Custo:</strong> As despesas com logística subiram 30% devido à alta do combustível.</li>
-            <li><strong>🛠️ Ação Sugerida:</strong> Recomenda-se renegociar o contrato com a transportadora atual.</li>
-          </ul>
-
-          <!-- Botões de Ação -->
-          <div class="msg-actions" style="opacity: 1; margin-top: 16px;">
-            <button class="msg-action-btn"><svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.8A1.8 1.8 0 0 1 3 13.2V5.8A1.8 1.8 0 0 1 4.8 4h7.4A1.8 1.8 0 0 1 14 5.8V7" stroke="#5b8cff"/></svg> Copiar</button>
-            <button class="msg-action-btn"><svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h6l4 4v14H7z"/><path d="M13 3v4h4" stroke="#e85d5d"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5" stroke="#e85d5d"/></svg> Baixar PDF</button>
-            <button class="msg-action-btn"><svg class="macrus-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h6l4 4v14H7z"/><path d="M13 3v4h4" stroke="#5b8cff"/><path d="M9 11l1.2 5L12 12.5 13.8 16 15 11" stroke="#5b8cff"/></svg> Baixar Word</button>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Barra de Input Falsa -->
-    <div class="mockup-chat-bar">
-      <button class="chat-plus">+</button>
-      <div class="mockup-input">Pergunte qualquer coisa ou anexe um arquivo...</div>
-      <button class="chat-send">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-      </button>
-    </div>
-
-  </div>
-</div>
-</div></section>
-
-<section id="recursos"><div class="wrap">
-<div style="text-align:center; margin-bottom: 40px;">
-<h2>Um App. Três modos de uso.</h2>
-</div>
-<div class="grid g3">
-<div class="card">
-  <div class="icon-box">⚖️</div>
-  <h3>Auditoria e Correção</h3>
-  <p class="muted">Leitura profunda de contratos, laudos médicos e relatórios. Aponte riscos, extraia dados e reescreva cláusulas perigosas instantaneamente.</p>
-</div>
-<div class="card">
-  <div class="icon-box">✍️</div>
-  <h3>Editor de Elite</h3>
-  <p class="muted">Crie e-mails perfeitos, humanize textos robóticos e formate trabalhos acadêmicos com o tom e a gramática impecáveis.</p>
-</div>
-<div class="card">
-  <div class="icon-box">✨</div>
-  <h3>Produtividade Infinita</h3>
-  <p class="muted">Seu assistente do dia a dia. Tire dúvidas, gere ideias criativas, crie apresentações e resuma PDFs gigantes.</p>
-</div>
-</div>
-</div></section>
-
-<section id="profissoes" style="background: rgba(255,255,255,0.01);">
-<div class="wrap">
-<div style="text-align:center; margin-bottom: 40px;">
-  <div class="eyebrow">Feito para especialistas</div>
-  <h2>Multiplique sua produtividade.</h2>
-  <p class="lead" style="margin: 12px auto 0; max-width: 600px;">O Macrus não substitui a sua inteligência. Ele elimina o trabalho braçal para você focar na estratégia.</p>
-</div>
-
-<div class="grid g3">
-  
-  <!-- Card 1: Auditor -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-    <div>
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 16px;">
-        <div class="icon-box" style="margin-bottom:0; font-size:24px;">⚖️</div>
-        <div style="background:rgba(79,141,255,0.15); color:#7db4ff; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; border:1px solid rgba(79,141,255,0.3);">10x a 15x mais rápido</div>
-      </div>
-      <h3>Auditor / Compliance</h3>
-      <p class="muted" style="margin-bottom: 16px; font-size:13px;">Verifica se documentos e atividades estão de acordo com leis e normas.</p>
-      
-      <div style="background: rgba(255,255,255,0.02); border-radius: 8px; padding: 12px; margin-bottom: 12px; border-left: 2px solid #fca5a5;">
-        <p style="font-size:12px; color:rgba(255,255,255,0.5); margin:0;"><strong>O Cenário Manual:</strong> Horas lendo um contrato de 50 páginas apenas para achar uma cláusula que fere a LGPD.</p>
-      </div>
-      
-      <div style="background: rgba(79,141,255,0.05); border-radius: 8px; padding: 12px; border-left: 2px solid #4fd1c5;">
-        <p style="font-size:12px; color:rgba(255,255,255,0.8); margin:0;"><strong>Com o Macrus:</strong> A IA lê em 15 segundos, aponta a cláusula exata e reescreve o texto deixando-o seguro.</p>
+  <div class="l1-chat-shell l1-reveal" id="l1-exemplos" aria-label="Exemplos animados de análise na tela do Macrus">
+    <div class="l1-chat-top"><span class="l1-traffic"><i></i><i></i><i></i></span><b>Macrus</b><span id="l1-exampleLabel">Exemplo de análise</span><span class="l1-plan-chip">Tela do site · exemplo</span>
+      <div class="l1-example-tabs" role="tablist" aria-label="Exemplos">
+        <button class="l1-active" data-example="0">Risco + fonte</button><button data-example="1">Playbook</button><button data-example="2">Redline</button>
       </div>
     </div>
-  </div>
-
-  <!-- Card 2: Arquivista -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-    <div>
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 16px;">
-        <div class="icon-box" style="margin-bottom:0; font-size:24px;">🗂️</div>
-        <div style="background:rgba(79,141,255,0.15); color:#7db4ff; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; border:1px solid rgba(79,141,255,0.3);">5x a 8x mais rápido</div>
-      </div>
-      <h3>Arquivista / Gestor</h3>
-      <p class="muted" style="margin-bottom: 16px; font-size:13px;">Trabalha com a preservação, organização e recuperação de documentos.</p>
-      
-      <div style="background: rgba(255,255,255,0.02); border-radius: 8px; padding: 12px; margin-bottom: 12px; border-left: 2px solid #fca5a5;">
-        <p style="font-size:12px; color:rgba(255,255,255,0.5); margin:0;"><strong>O Cenário Manual:</strong> Ler a primeira página de 200 PDFs para criar um resumo e indexar no sistema.</p>
-      </div>
-      
-      <div style="background: rgba(79,141,255,0.05); border-radius: 8px; padding: 12px; border-left: 2px solid #4fd1c5;">
-        <p style="font-size:12px; color:rgba(255,255,255,0.8); margin:0;"><strong>Com o Macrus:</strong> A IA extrai metadados (partes, datas, valores) e cria um Resumo Operacional instantâneo.</p>
+    <div class="l1-app-screen">
+      <aside class="l1-app-side" aria-label="Histórico do Macrus (exemplo)">
+        <div class="l1-side-actions"><span class="l1-side-btn">Contratos</span><span class="l1-side-btn">Playbook</span></div>
+        <div class="l1-new-chat">+ Nova Conversa</div>
+        <div class="l1-side-search">Pesquisar conversas...</div>
+        <div class="l1-side-date">Histórico</div>
+        <div class="l1-side-item l1-on">Análise do contrato de serviços</div>
+        <div class="l1-side-item">Revisão do acordo de sigilo</div>
+        <div class="l1-side-item">Minuta do fornecedor</div>
+        <div class="l1-side-foot"><span>Biblioteca</span><span>Integrações</span><span>Configurações</span><span>Ajuda</span></div>
+      </aside>
+      <div class="l1-app-main">
+        <div class="l1-chat-body" id="l1-chatBody" aria-live="polite"></div>
+        <div class="l1-chat-bar"><span class="l1-plus">+</span><span>Pergunte qualquer coisa ou anexe um arquivo...</span><span class="l1-send">↑</span></div>
       </div>
     </div>
+    <div class="l1-progress"><i id="l1-progressBar"></i></div>
   </div>
-
-  <!-- Card 3: Especialista em Automação -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-    <div>
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 16px;">
-        <div class="icon-box" style="margin-bottom:0; font-size:24px;">🤖</div>
-        <div style="background:rgba(79,141,255,0.15); color:#7db4ff; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; border:1px solid rgba(79,141,255,0.3);">20x a 30x mais rápido</div>
-      </div>
-      <h3>Especialista em Automação</h3>
-      <p class="muted" style="margin-bottom: 16px; font-size:13px;">Usa IA para ler PDFs, extrair informações, comparar versões e achar erros.</p>
-      
-      <div style="background: rgba(255,255,255,0.02); border-radius: 8px; padding: 12px; margin-bottom: 12px; border-left: 2px solid #fca5a5;">
-        <p style="font-size:12px; color:rgba(255,255,255,0.5); margin:0;"><strong>O Cenário Manual:</strong> Criar scripts complexos em Python ou usar ferramentas que não entendem o contexto do documento.</p>
-      </div>
-      
-      <div style="background: rgba(79,141,255,0.05); border-radius: 8px; padding: 12px; border-left: 2px solid #4fd1c5;">
-        <p style="font-size:12px; color:rgba(255,255,255,0.8); margin:0;"><strong>Com o Macrus:</strong> Compare o Contrato v1 e v2 em segundos e exporte o relatório finalizado em Word ou PDF.</p>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<!-- Frases de Efeito de Marketing -->
-<div style="text-align:center; margin-top: 40px; display:flex; flex-wrap:wrap; justify-content:center; gap:16px;">
-  <span style="font-size:13px; color:#7db4ff; background:rgba(79,141,255,0.1); padding:8px 16px; border-radius:999px; border:1px solid rgba(79,141,255,0.2);">"Encontre riscos de compliance em segundos."</span>
-  <span style="font-size:13px; color:#7db4ff; background:rgba(79,141,255,0.1); padding:8px 16px; border-radius:999px; border:1px solid rgba(79,141,255,0.2);">"Arquive e resuma qualquer documento automaticamente."</span>
-  <span style="font-size:13px; color:#7db4ff; background:rgba(79,141,255,0.1); padding:8px 16px; border-radius:999px; border:1px solid rgba(79,141,255,0.2);">"Compare versões sem escrever uma linha de código."</span>
-</div>
-</div>
-</section>
-
-<section id="como-funciona"><div class="wrap">
-<div style="max-width:560px">
-<div class="eyebrow">Como funciona</div>
-<h2>Do upload à decisão, em um fluxo só.</h2>
-</div>
-<div class="grid g4">
-<div class="card" style="background:transparent;border:none;padding:0">
-  <h4 style="color:#7db4ff;font-size:24px;margin-bottom:8px">01</h4>
-  <h4>Upload</h4>
-  <p class="muted">Arraste seu PDF, Word, foto ou apenas digite sua dúvida.</p>
-</div>
-<div class="card" style="background:transparent;border:none;padding:0">
-  <h4 style="color:#7db4ff;font-size:24px;margin-bottom:8px">02</h4>
-  <h4>Processamento</h4>
-  <p class="muted">Nossa IA escolhe o melhor modelo (Gemini, Claude, GPT) para a sua tarefa.</p>
-</div>
-<div class="card" style="background:transparent;border:none;padding:0">
-  <h4 style="color:#7db4ff;font-size:24px;margin-bottom:8px">03</h4>
-  <h4>Resultado</h4>
-  <p class="muted">Receba o texto corrigido, o resumo ou a apresentação pronta para baixar.</p>
-</div>
-<div class="card" style="background:transparent;border:none;padding:0">
-  <h4 style="color:#7db4ff;font-size:24px;margin-bottom:8px">04</h4>
-  <h4>Exportação</h4>
-  <p class="muted">Baixe em PDF ou Word com um clique, mantendo a formatação perfeita.</p>
-</div>
-</div>
 </div></section>
 
-<section id="precos"><div class="wrap">
-<div style="max-width:560px">
-<div class="eyebrow">Preços</div>
-<h2>Comece de graça, cresça quando precisar.</h2>
-</div>
-<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-<div class="card">
-  <h4>Gratuito</h4>
-  <p style="color:#7db4ff;font-size:20px;font-weight:700;margin:8px 0">R$ 0</p>
-  <p class="muted">100 créditos para conhecer: análise de documentos, resumos e exportações básicas, sem cartão de crédito.</p>
-</div>
-<div class="card">
-  <h4>Essencial</h4>
-  <p style="color:#7db4ff;font-size:20px;font-weight:700;margin:8px 0">R$ 59,90<span style="font-size:13px">/mês</span></p>
-  <p class="muted">8.000 créditos/mês, modelos DeepSeek e GLM jurídico, ideal para advogados e autônomos.</p>
-</div>
-<div class="card">
-  <h4>Profissional</h4>
-  <p style="color:#7db4ff;font-size:20px;font-weight:700;margin:8px 0">R$ 119,90<span style="font-size:13px">/mês</span></p>
-  <p class="muted">20.000 créditos/mês, acesso ao Claude Opus e prioridade máxima nos servidores.</p>
-</div>
-</div>
-<p class="muted" style="margin-top:16px;font-size:13px">Pagamento via Stripe. Cancele quando quiser.</p>
-</div></section>
-
-<section style="text-align:center">
-<div class="wrap" style="max-width:800px">
-<h2>Pronto para ter a visão macro?</h2>
-<p class="lead" style="margin:20px auto 0">Crie sua conta, envie seu primeiro documento e veja a diferença.</p>
-<div class="actions" style="justify-content:center">
-<a href="#" class="btn btn-primary" onclick="go('login');return false">Começar agora de graça</a>
-</div>
-</div></section>
-
-<footer style="padding:40px 0;border-top:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;max-width:1200px;margin:0 auto;padding:40px 24px;font-size:13px;color:rgba(255,255,255,.4)">
-  <div>© 2026 Macrus. Todos os direitos reservados.</div>
-  <div style="display:flex;gap:16px">
-    <a href="#" onclick="abrirTermos(event)" style="cursor:pointer">Termos de Uso</a>
-    <a href="#" onclick="abrirPrivacidade(event)" style="cursor:pointer">Privacidade</a>
+<section id="l1-recursos"><div class="l1-wrap">
+  <div class="l1-eyebrow l1-reveal">Recursos principais</div>
+  <h2 class="l1-reveal">Não é só conversar com o documento.<br>É revisar do começo ao fim.</h2>
+  <p class="l1-section-lead l1-reveal">Da primeira leitura até guardar o contrato, com as ferramentas que você já usa.</p>
+  <div class="l1-grid l1-g4">
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Análise com fonte oficial</h3><p>Cada risco mostra a parte do contrato, um trecho da lei e o link oficial. Você confere antes de decidir.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h5M8 16l2 2 4-4"/></svg></div><h3>Playbook: suas regras salvas</h3><p>Você salva o que aceita em cada tema. O Macrus responde: Conforme, Não conforme ou Ausente.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="12" r="2"/></svg></div><h3>Fluxo de contratos</h3><p>Veja em que etapa cada contrato está e receba aviso antes do fim do prazo.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></svg></div><h3>Redline: correções marcadas</h3><p>Documento com as mudanças marcadas. Você aceita, muda ou descarta cada uma.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 19h16"/></svg></div><h3>Baixar e enviar</h3><p>Baixe em PDF, Word ou planilha. Envie para o Notion ou crie uma apresentação.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/></svg></div><h3>Escolha da IA</h3><p>Escolha qual IA usar em cada tarefa, dentro do seu plano.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Conta protegida</h3><p>Entre com Google ou e-mail e senha. Uma verificação extra ajuda a bloquear abuso.</p></article>
+    <article class="l1-card l1-reveal"><div class="l1-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M10 13h5M10 17h5"/></svg></div><h3>Arquivos longos</h3><p>Contratos longos viram uma lista clara: riscos, partes do texto e próximos passos.</p></article>
   </div>
-</footer>
 
+  <h3 class="l1-reveal" style="margin-top:54px;font-size:24px">Plugins: ligação com outras ferramentas</h3>
+  <div class="l1-plugins l1-reveal">
+    <span class="l1-plugin"><svg viewBox="0 0 24 24" fill="none" stroke="#45d6c4" stroke-width="1.8"><path d="M8 4h8l5 9-3 6H6L3 13z"/><path d="M8 4L3 13h18M8 4l5 9 3 6"/></svg>Google Drive <small>arquivos</small></span>
+    <span class="l1-plugin"><svg viewBox="0 0 24 24" fill="none" stroke="#52d273" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18M16 3v18"/></svg>Google Sheets <small>planilhas</small></span>
+    <span class="l1-plugin"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17V7l8 10V7"/></svg>Notion <small>envio e organização</small></span>
+  </div>
+
+  <div class="l1-flow l1-reveal" aria-label="Etapas do contrato">
+    <div class="l1-step"><b>Rascunho</b><span>Contrato recebido</span></div>
+    <div class="l1-step"><b>Em revisão</b><span>Riscos e suas regras</span></div>
+    <div class="l1-step"><b>Aprovado</b><span>Decisão registrada</span></div>
+    <div class="l1-step"><b>Assinado</b><span>Controle interno*</span></div>
+    <div class="l1-step"><b>Guardado</b><span>Alerta de vencimento</span></div>
+  </div>
+  <p class="l1-note l1-reveal">* “Assinado” aqui é só uma marca de controle. Não é um serviço de assinatura eletrônica.</p>
+</div></section>
+
+
+
+<section class="l1-efficiency" id="l1-eficiencia"><div class="l1-wrap">
+  <div class="l1-eyebrow l1-reveal">Tempo, sem exagero</div>
+  <h2 class="l1-reveal">E se a outra IA já estiver pronta para a tarefa?</h2>
+  <p class="l1-section-lead l1-reveal">Boa pergunta. Então comparamos com um agente de IA já configurado para revisar contratos, com instruções salvas. Mesmo assim, o Macrus economiza tempo: a fonte oficial já vem com trecho e link, suas regras já estão salvas, as correções já vêm marcadas e o arquivo final sai pronto. Sem montar texto de comando. Sem copiar e colar.</p>
+
+  <div class="l1-table-wrap l1-reveal"><table>
+    <thead><tr><th>Etapa (tempo estimado)</th><th>Agente de IA já preparado</th><th>Macrus</th></tr></thead>
+    <tbody>
+      <tr><td>Enviar o contrato e pedir a análise</td><td>5 min</td><td>5 min</td></tr>
+      <tr><td>Ler a resposta e conferir os riscos</td><td>25 min</td><td>15 min</td></tr>
+      <tr><td>Conferir a lei em fonte oficial</td><td>20 min</td><td>5 min</td></tr>
+      <tr><td>Comparar com as suas regras</td><td>10 min</td><td>10 min</td></tr>
+      <tr><td>Marcar as correções no documento</td><td>15 min</td><td>5 min</td></tr>
+      <tr><td>Relatório final, guardar e criar aviso de prazo</td><td>15 min</td><td>5 min</td></tr>
+      <tr class="l1-total"><td>Total estimado</td><td>90 min</td><td class="l1-macrus">45 min</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="l1-gain">
+    <article class="l1-card l1-reveal"><strong>≈ 2×</strong><p>mais rápido que um agente de IA já preparado, nesta estimativa.</p></article>
+    <article class="l1-card l1-reveal"><strong>50% menos tempo</strong><p>De 90 para 45 minutos no mesmo contrato.</p></article>
+    <article class="l1-card l1-reveal"><strong>45 min salvos</strong><p>por contrato, sem contar o tempo de montar e cuidar do agente.</p></article>
+  </div>
+  <div class="l1-assumptions l1-reveal"><b>Como fizemos a conta:</b> contrato de cerca de 40 páginas, pessoa com experiência, uma rodada de revisão e conferência humana no fim. O agente da comparação já tem instruções prontas e recebe o arquivo direto. É uma estimativa, não uma medição. Em contratos curtos, a diferença é menor. Como referência: fazer tudo à mão levaria cerca de 190 minutos no mesmo cenário.</div>
+</div></section>
+
+<section id="l1-planos"><div class="l1-wrap">
+  <div class="l1-eyebrow l1-reveal">Planos</div>
+  <h2 class="l1-reveal">Comece grátis. Planos a partir de R$ 59,90.</h2>
+  <p class="l1-section-lead l1-reveal">Preço claro. Cancele quando quiser.</p>
+  <div class="l1-grid l1-g3 l1-plans">
+    <article class="l1-card l1-plan l1-reveal"><h3>Gratuito</h3><div class="l1-price">R$ 0</div><p>Para conhecer o Macrus e fazer as primeiras análises.</p>
+      <ul><li>500 créditos para testar</li><li>Análise de documentos</li><li>Baixar em PDF e Word</li><li>Entrada com Google ou e-mail</li></ul>
+      <a class="l1-btn l1-btn-ghost" href="#" onclick="go('login');return false">Começar grátis</a></article>
+    <article class="l1-card l1-plan l1-featured l1-reveal"><span class="l1-tag">Recomendado</span><h3 style="margin-top:16px">Essencial</h3><div class="l1-price">R$ 59,90<small>/mês</small></div><p>Para quem revisa contratos com frequência.</p>
+      <ul><li>8.000 créditos por mês</li><li>Análise com fontes oficiais</li><li>Suas regras salvas e etapas do contrato</li><li>Plugins e downloads</li></ul>
+      <a class="l1-btn l1-btn-primary" href="#" onclick="go('login');return false">Assinar o Essencial</a></article>
+    <article class="l1-card l1-plan l1-reveal"><h3>Profissional</h3><div class="l1-price">R$ 119,90<small>/mês</small></div><p>Para quem revisa muitos documentos.</p>
+      <ul><li>20.000 créditos por mês</li><li>IAs mais avançadas</li><li>Suas regras, correções marcadas e etapas completas</li><li>Plugins e downloads</li></ul>
+      <a class="l1-btn l1-btn-ghost" href="#" onclick="go('login');return false">Assinar o Profissional</a></article>
+  </div>
+</div></section>
+
+<section><div class="l1-wrap l1-trust">
+  <div class="l1-reveal"><div class="l1-eyebrow">Confiança</div><h2>Rápido, mas você pode conferir.</h2><p class="l1-section-lead">Cada risco mostra a parte do contrato e a fonte oficial. A decisão final é sua.</p></div>
+  <div class="l1-trust-box l1-reveal"><div class="l1-checks">
+    <div><b>Fonte conferível</b><br>Trecho da lei e link oficial junto de cada risco.</div>
+    <div><b>Suas regras</b><br>O Playbook mostra o que está certo e o que precisa mudar.</div>
+    <div><b>Conta protegida</b><br>Google ou e-mail e senha, com verificação contra abuso.</div>
+    <div><b>Preço claro</b><br>Planos a partir de R$ 59,90/mês e cancelamento quando quiser.</div>
+  </div></div>
+</div></section>
+
+<section class="l1-cta"><div class="l1-wrap l1-reveal">
+  <h2>Revise o próximo contrato<br>com tudo em um só lugar.</h2>
+  <p>Envie o contrato. Veja os riscos. Decida com a fonte oficial na tela.</p>
+  <div class="l1-actions"><a class="l1-btn l1-btn-primary" href="#" onclick="go('login');return false">Começar agora de graça</a><a class="l1-btn l1-btn-ghost" href="#l1-recursos">Conhecer os recursos</a></div>
+</div></section>
+</main>
+<footer><div class="l1-wrap l1-footer-in"><span class="l1-footer-logo"><span class="l1-logo-img l1-sm"></span>© 2026 Macrus. Todos os direitos reservados.</span><span>Termos de Uso · Privacidade</span></div><div style="display:flex;gap:16px"><a href="#" onclick="abrirTermos(event)">Termos de Uso</a><a href="#" onclick="abrirPrivacidade(event)">Privacidade</a></div></footer>
 </div><!-- /landing -->
 
 <!-- ============ TELA 2: LOGIN ============ -->
@@ -4844,6 +4729,59 @@ async function irParaCheckout(priceId, planoDestino) {
     </div>
     <div class="modal-content" id="thinkingContent" style="font-family: monospace; font-size: 13px; white-space: pre-wrap; color: rgba(255,255,255,0.8);"></div>
 </div>
+<script>
+/* Tela 1: exemplos estáticos da landing (sem dado de usuário/IA) */
+document.getElementById('screen-landing').classList.add('l1-js');
+
+const examples=[
+{label:'Exemplo 1 de 3 · risco e fonte',html:`
+ <div class="l1-msg l1-user"><div class="l1-file">▤ Contrato_Prestacao_Servicos.pdf <span>42 páginas</span></div>Analise os riscos e mostre as fontes.</div>
+ <div class="l1-msg l1-ai"><div class="l1-avatar">M</div><div class="l1-answer"><h3>3 pontos exigem atenção</h3>
+ <div class="l1-risk"><b>Risco alto · Cláusula 8.2</b><p>Multa de 40% sobre todo o contrato por atraso de qualquer parcela, sem proporcionalidade.</p></div>
+ <div class="l1-source"><b>Fonte oficial para conferir</b><br>O trecho da lei e o link oficial aparecem junto da análise. Você não precisa procurar depois.</div>
+ <div class="l1-verdicts"><span class="l1-pill l1-no">Não conforme · multa</span><span class="l1-pill l1-ok">Conforme · foro</span><span class="l1-pill l1-wait">Ausente · reajuste</span></div>
+ <div class="l1-msg-actions"><span class="l1-msg-action-btn l1-fontes">Fontes</span><span class="l1-msg-action-btn">Ver Cláusulas</span><span class="l1-msg-action-btn">Redline</span><span class="l1-msg-action-btn">Baixar PDF</span><span class="l1-msg-action-btn">Baixar Word</span></div>
+ </div></div>`},
+{label:'Exemplo 2 de 3 · Playbook',html:`
+ <div class="l1-msg l1-user"><div class="l1-file">▤ Minuta_Fornecedor.docx <span>18 páginas</span></div>Compare com as minhas regras salvas.</div>
+ <div class="l1-msg l1-ai"><div class="l1-avatar">M</div><div class="l1-answer"><h3>Resultado pelas suas regras</h3>
+ <p><b>Multa máxima aceita:</b> 10%. A minuta prevê 25%.</p>
+ <p><b>Foro aceito:</b> São Paulo. A minuta mantém São Paulo.</p>
+ <p><b>Exclusividade:</b> você não aceita. A minuta não traz essa cláusula.</p>
+ <div class="l1-verdicts"><span class="l1-pill l1-no">Não conforme · multa</span><span class="l1-pill l1-ok">Conforme · foro</span><span class="l1-pill l1-wait">Ausente · exclusividade</span></div>
+ <div class="l1-msg-actions"><span class="l1-msg-action-btn l1-fontes">Fontes</span><span class="l1-msg-action-btn">Ver Cláusulas</span><span class="l1-msg-action-btn">Playbook</span><span class="l1-msg-action-btn">Baixar PDF</span></div>
+ </div></div>`},
+{label:'Exemplo 3 de 3 · Correções e download',html:`
+ <div class="l1-msg l1-user"><div class="l1-file">▤ Contrato_Locacao.pdf <span>26 páginas</span></div>Prepare a correção da cláusula de rescisão.</div>
+ <div class="l1-msg l1-ai"><div class="l1-avatar">M</div><div class="l1-answer"><h3>Correções marcadas, prontas para revisar</h3>
+ <div class="l1-redline">A parte poderá rescindir mediante aviso de <span class="l1-del">5 dias</span> <span class="l1-add">30 dias</span>, sem multa após o 12º mês.</div>
+ <p>Depois de aprovar, baixe em PDF, Word ou planilha. Ou envie para o Notion.</p>
+ <div class="l1-verdicts"><span class="l1-pill l1-ok">Correções prontas</span><span class="l1-pill l1-ok">Etapa: Em revisão</span></div>
+ <div class="l1-msg-actions"><span class="l1-msg-action-btn">Redline</span><span class="l1-msg-action-btn">Baixar Word</span><span class="l1-msg-action-btn">Baixar PDF</span><span class="l1-msg-action-btn">Planilha</span><span class="l1-msg-action-btn">Notion</span></div>
+ </div></div>`}
+];
+const body=document.getElementById('l1-chatBody'),label=document.getElementById('l1-exampleLabel'),bar=document.getElementById('l1-progressBar');
+const tabs=[...document.querySelectorAll('[data-example]')];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let current=0,timer=null,started=0;const DURATION=6500;
+function show(i){
+ current=i;body.innerHTML=examples[i].html;label.textContent=examples[i].label;
+ tabs.forEach((t,j)=>t.classList.toggle('l1-active',i===j));
+ if(!reduced){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${DURATION}ms linear`;bar.style.width='100%'})}
+}
+function play(){if(reduced)return;const L=document.getElementById('screen-landing');if(!L||L.style.display==='none'||document.hidden){clearInterval(timer);timer=setInterval(()=>{const l=document.getElementById('screen-landing');if(l&&l.style.display!=='none'&&!document.hidden)play()},1000);return}clearInterval(timer);timer=setInterval(()=>show((current+1)%examples.length),DURATION)}
+tabs.forEach(t=>t.addEventListener('click',()=>{show(+t.dataset.example);play()}));
+const shell=document.querySelector('.l1-chat-shell');
+shell.addEventListener('mouseenter',()=>clearInterval(timer));
+shell.addEventListener('mouseleave',play);
+shell.addEventListener('focusin',()=>clearInterval(timer));
+shell.addEventListener('focusout',play);
+show(0);play();
+
+const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('l1-in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.l1-reveal').forEach(el=>io.observe(el));
+
+</script>
 <script src="auth.js"></script>
 </body>
 </html>

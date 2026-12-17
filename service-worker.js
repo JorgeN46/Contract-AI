@@ -1,4 +1,4 @@
-const CACHE_NAME = 'macrus-v13'; 
+const CACHE_NAME = 'macrus-v14'; 
 
 // Instalação: Ativa o novo Service Worker imediatamente
 self.addEventListener('install', event => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Se for uma requisição de API (POST, etc) ou para o Supabase, não faz cache
-  if (event.request.method !== 'GET' || url.href.includes('supabase.co')) {
+  if (event.request.method !== 'GET' || url.href.includes('supabase.co') || url.pathname.startsWith('/api/')) {
       return; // Deixa o navegador lidar normalmente
   }
   // 👆 FIM DA TRAVA 👆
@@ -41,7 +41,8 @@ self.addEventListener('fetch', event => {
     fetch(event.request)
       .then(response => {
         // Se a rede respondeu, atualiza o cache com a versão nova
-        if (response && response.status === 200) {
+        const estatico = /\.(css|js|png|jpg|jpeg|svg|ico|woff2?)$/.test(url.pathname) || url.pathname === '/manifest.json';
+        if (estatico && response && response.status === 200) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then(cache => {
             cache.put(event.request, responseClone).catch(err => {
