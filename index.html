@@ -1415,7 +1415,7 @@ async function salvarConversaAtual() {
           console.error("Erro ao criar conversa:", error);
           return; 
       }
-      idConversaAtual = data[0].id; 
+      idConversaAtual = data[0].id; try{var _fx=JSON.parse(localStorage.getItem('contractai_fixado')||'null');if(_fx&&!_fx.conversation_id){_fx.conversation_id=idConversaAtual;localStorage.setItem('contractai_fixado',JSON.stringify(_fx))}}catch(e){} 
     }
 
     // 2. Salva as mensagens
@@ -1427,7 +1427,7 @@ async function salvarConversaAtual() {
             content: msg.content
         }));
 
-        const { error: msgError } = await supabase.from('messages').insert(mensagensParaSalvar);
+        const { data: _salvas, error: msgError } = await supabase.from('messages').insert(mensagensParaSalvar).select('id'); if(_salvas&&window._idsVistos)_salvas.forEach(function(m){window._idsVistos.add(m.id)});
         
         if (msgError) { 
             console.error("Erro ao salvar mensagem:", msgError);
@@ -1626,7 +1626,7 @@ async function carregarConversa(id){
   idConversaAtual = id;
 
   try {
-      let { data: msgs, error } = await supabase.from('messages').select('*').eq('conversation_id', id).order('created_at', { ascending: true });
+      let { data: msgs, error } = await supabase.from('messages').select('id,role,content,created_at').eq('conversation_id', id).order('created_at', { ascending: true });
       
       if (error) {
           console.error("❌ Erro ao buscar mensagens:", error);
@@ -2676,6 +2676,7 @@ async function chamarIA(mensagemUsuario){
     if (err.message && err.message.includes('Sessão expirada')) {
         divTemp.remove();
         await supabase.auth.signOut();
+        localStorage.removeItem('contractai_fixado');
         mostrarToast('Sua sessão expirou. Faça login novamente.', 'aviso', { duracao: 7000 });
         go('landing');
         return;
@@ -2759,6 +2760,7 @@ function enviarMensagem(){
       mostrarToast('O arquivo anexado não pôde ser lido. Remova o anexo e tente outro arquivo antes de enviar.', 'erro');
       return;
   }
+  try{var _fix=JSON.parse(localStorage.getItem('contractai_fixado')||'null');if(_fix&&_fix.texto&&!_fix.enviado&&!arquivoAnexado&&_fix.user_id&&_fix.user_id===localStorage.getItem('contractai_user_id')&&(_fix.conversation_id===idConversaAtual)){arquivoAnexado=_fix.nome;textoArquivoExtraido=_fix.texto;_fix.enviado=true;localStorage.setItem('contractai_fixado',JSON.stringify(_fix));}}catch(e){}
   var inp = document.querySelector('.chat-input');
   var texto = inp.value.trim();
 
@@ -3083,6 +3085,8 @@ async function fazerLogout() {
   localStorage.removeItem('contractai_historico');
   localStorage.removeItem('contractai_memory');
   localStorage.removeItem('contractai_prompt');
+  localStorage.removeItem('contractai_fixado');
+  var _pf=document.getElementById('painelFixado'); if(_pf)_pf.style.display='none'; document.body.classList.remove('fixado-aberto');
   
   // Limpa a tela do chat
   var area = document.getElementById('chatMessages');
@@ -4793,6 +4797,7 @@ document.querySelectorAll('.l1-reveal').forEach(el=>io.observe(el));
   <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1)">
     <b id="fixadoNome" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:14px">Documento</b>
     <span style="font-size:11px;color:#45d6c4;border:1px solid rgba(69,214,196,.5);border-radius:99px;padding:2px 8px">Cópia editável</span>
+    <button onclick="alternarClone()" id="btnAlternarClone" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Ver original</button>
     <button onclick="baixarFixado()" title="Baixar" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Baixar</button>
     <button onclick="fecharFixado()" title="Fechar" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">✕</button>
   </div>
@@ -4802,17 +4807,18 @@ document.querySelectorAll('.l1-reveal').forEach(el=>io.observe(el));
     <button onclick="document.execCommand('strikeThrough')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer"><s>S</s></button>
     <button onclick="document.execCommand('hiliteColor',false,'#f5b84c')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Destacar</button>
     <button onclick="document.execCommand('undo')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Desfazer</button>
-    <button onclick="document.execCommand('redo')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Refazer</button>
+    <button onclick="zoomFixado(-0.1)" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">−</button><span id="zoomFixadoValor" style="color:#fff;font-size:12px;align-self:center">100%</span><button onclick="zoomFixado(0.1)" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">+</button><button onclick="document.execCommand('redo')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Refazer</button>
   </div>
+  <div id="fixadoMesa" style="display:none;flex:1;min-height:0"><div id="fixadoMiniaturas" style="display:none;width:72px;overflow:auto;padding:8px 6px;background:#0b1220;border-right:1px solid rgba(255,255,255,.08)"></div><div id="fixadoVisual" style="display:none;flex:1;overflow:auto;padding:24px;background:#1f2937"></div></div>
   <div id="fixadoEditor" contenteditable="true" style="flex:1;overflow:auto;padding:20px;color:#e5e7eb;line-height:1.65;font-size:15px;outline:none;white-space:pre-wrap"></div>
 </aside>
 <script>
-function pickFixado(){document.getElementById('attachMenu').style.display='none';document.getElementById('fixadoInput').click()}
+function pickFixado(){document.getElementById('attachMenu').classList.remove('open');document.getElementById('fixadoInput').click()}
 function escaparFixado(t){return String(t||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function sanitizarFixado(html){var d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(function(e){e.remove()});d.querySelectorAll('*').forEach(function(e){[...e.attributes].forEach(function(a){e.removeAttribute(a.name)});if(!['P','BR','B','STRONG','I','EM','S','MARK','SPAN','DIV'].includes(e.tagName))e.replaceWith(...e.childNodes)});return d.innerHTML}
-async function aoFixarArquivo(input){var file=input.files&&input.files[0];input.value='';if(!file)return;try{var texto=await extrairTextoArquivo(file);texto=String(texto||'').slice(0,500000);var nome=file.name.replace(/[<>"']/g,'');localStorage.setItem('contractai_fixado',JSON.stringify({nome:nome,html:escaparFixado(texto)}));abrirFixado();if(typeof mostrarToast==='function')mostrarToast('Documento fixado ao lado da análise.','sucesso')}catch(e){if(typeof mostrarToast==='function')mostrarToast('Não consegui ler esse arquivo.','erro')}}
-function abrirFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;document.getElementById('fixadoNome').textContent=salvo.nome||'Documento';document.getElementById('fixadoEditor').innerHTML=sanitizarFixado(salvo.html||'');var p=document.getElementById('painelFixado');p.style.display='flex';document.getElementById('btnReabrirFixado').style.display='none'}
-function fecharFixado(){salvarFixado();document.getElementById('painelFixado').style.display='none';document.getElementById('btnReabrirFixado').style.display='block'}
+function sanitizarFixado(html){return DOMPurify.sanitize(String(html||''),{ALLOWED_TAGS:['p','br','b','strong','i','em','s','mark','ul','ol','li','table','tr','td','th','span','div'],ALLOWED_ATTR:[]})}
+async function aoFixarArquivo(input){var file=input.files&&input.files[0];input.value='';if(!file)return;if(file.size>20*1024*1024){if(typeof mostrarToast==='function')mostrarToast('Arquivo maior que 20 MB.','erro');return}try{var texto=await extrairTextoArquivo(file);texto=String(texto||'').slice(0,500000);var nome=file.name.replace(/[<>"']/g,'');localStorage.setItem('contractai_fixado',JSON.stringify({nome:nome,html:escaparFixado(texto),texto:texto,user_id:localStorage.getItem('contractai_user_id'),conversation_id:(typeof idConversaAtual!=='undefined'?idConversaAtual:null)}));arquivoAnexado=nome;textoArquivoExtraido=texto;renderizarCloneVisual(file);abrirFixado();if(typeof mostrarToast==='function')mostrarToast('Documento fixado ao lado da análise.','sucesso')}catch(e){if(typeof mostrarToast==='function')mostrarToast('Não consegui ler esse arquivo.','erro')}}
+function abrirFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo||!salvo.user_id||salvo.user_id!==localStorage.getItem('contractai_user_id')||salvo.conversation_id!==idConversaAtual)return;document.getElementById('fixadoNome').textContent=salvo.nome||'Documento';document.getElementById('fixadoEditor').innerHTML=sanitizarFixado(salvo.html||'');var p=document.getElementById('painelFixado');p.style.display='flex';document.body.classList.add('fixado-aberto');document.getElementById('btnReabrirFixado').style.display='none'}
+function fecharFixado(){salvarFixado();document.getElementById('painelFixado').style.display='none';document.body.classList.remove('fixado-aberto');document.getElementById('btnReabrirFixado').style.display='block'}
 var fixadoTimer=null;
 function salvarFixado(){if(document.getElementById('painelFixado').style.display!=='flex')return;var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;salvo.html=sanitizarFixado(document.getElementById('fixadoEditor').innerHTML).slice(0,600000);localStorage.setItem('contractai_fixado',JSON.stringify(salvo))}
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='fixadoEditor'){clearTimeout(fixadoTimer);fixadoTimer=setTimeout(salvarFixado,800)}});
@@ -4826,6 +4832,26 @@ setInterval(function(){var d=document.getElementById('screen-dashboard');var abe
 </div>
 <script>
 setInterval(function(){var abas=document.getElementById('abasFixado');if(!abas)return;var d=document.getElementById('screen-dashboard');var tem=!!localStorage.getItem('contractai_fixado');var noApp=d&&(d.style.display==='block'||d.classList.contains('active'));abas.style.display=(tem&&noApp&&window.innerWidth<=760)?'flex':'none';var aberto=document.getElementById('painelFixado').style.display==='flex';document.getElementById('abaDocumento').style.background=aberto?'#45d6c4':'rgba(255,255,255,.06)';document.getElementById('abaDocumento').style.color=aberto?'#04201b':'#fff';document.getElementById('abaAnalise').style.background=aberto?'rgba(255,255,255,.06)':'#45d6c4';document.getElementById('abaAnalise').style.color=aberto?'#fff':'#04201b'},600);
+</script>
+
+<script>
+function alternarClone(){var v=document.getElementById('fixadoVisual'),e=document.getElementById('fixadoEditor'),b=document.getElementById('btnAlternarClone');var mostrar=v.style.display==='none';v.style.display=mostrar?'block':'none';document.getElementById('fixadoMesa').style.display=mostrar?'flex':'none';e.style.display=mostrar?'none':'block';b.textContent=mostrar?'Editar texto':'Ver original'}
+async function renderizarCloneVisual(file){var v=document.getElementById('fixadoVisual');v.innerHTML='';var ext=(file.name.split('.').pop()||'').toLowerCase();try{
+if(ext==='pdf'&&typeof pdfjsLib!=='undefined'){var buf=await file.arrayBuffer();var pdf=await pdfjsLib.getDocument(new Uint8Array(buf)).promise;for(var i=1;i<=Math.min(pdf.numPages,100);i++){var page=await pdf.getPage(i);var vp=page.getViewport({scale:1.6});var c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText='width:100%;height:auto;display:block;margin:0 auto 12px;background:#fff;border-radius:6px';await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;v.appendChild(c)}}
+else if(ext==='docx'&&typeof mammoth!=='undefined'){var buf2=await file.arrayBuffer();var r=await mammoth.convertToHtml({arrayBuffer:buf2});var d=document.createElement('div');d.style.cssText='background:#fff;color:#111;padding:28px;border-radius:6px;line-height:1.6';d.innerHTML=sanitizarFixado(r.value);v.appendChild(d)}
+else{var t=await file.text();var pre=document.createElement('pre');pre.style.cssText='background:#fff;color:#111;padding:28px;border-radius:6px;white-space:pre-wrap';pre.textContent=t;v.appendChild(pre)}
+v.style.display='block';document.getElementById('fixadoMesa').style.display='flex';document.getElementById('fixadoEditor').style.display='none';zoomAtualFixado=1;document.getElementById('zoomFixadoValor').textContent='100%';document.getElementById('fixadoEditor').style.fontSize='15px';document.getElementById('btnAlternarClone').textContent='Editar texto';
+}catch(e){v.style.display='none';document.getElementById('fixadoMesa').style.display='none';document.getElementById('fixadoEditor').style.display='block'}}
+// Sincronização ao vivo entre aparelhos: busca mensagens novas da conversa aberta
+setInterval(async function(){try{if(!idConversaAtual||document.hidden)return;var r=await supabase.from('messages').select('id,role,content,created_at').eq('conversation_id',idConversaAtual).order('created_at',{ascending:true});if(r.error||!r.data)return;if(window._convSync!==idConversaAtual){window._convSync=idConversaAtual;window._idsVistos=null}var _primeira=!window._idsVistos;var _vistos=window._idsVistos||(window._idsVistos=new Set());var novas=_primeira?[]:r.data.filter(function(m){return !_vistos.has(m.id)});r.data.forEach(function(m){_vistos.add(m.id)});if(novas.length){novas.forEach(function(m){if(m.role==='user')adicionarMensagemUsuario(m.content);else{conversaAtual.push({role:m.role,content:m.content});if(typeof adicionarMensagemIA==='function')adicionarMensagemIA(m.content)}});var _remotas=conversaAtual.splice(conversaAtual.length-novas.length,novas.length);conversaAtual.splice(lastSavedIndex,0,..._remotas);lastSavedIndex+=novas.length;}}catch(e){}},4000);
+</script>
+
+<script>
+var zoomAtualFixado=1;
+function zoomFixado(d){zoomAtualFixado=Math.min(2,Math.max(.5,zoomAtualFixado+d));document.getElementById('zoomFixadoValor').textContent=Math.round(zoomAtualFixado*100)+'%';document.querySelectorAll('#fixadoVisual canvas,#fixadoVisual>div,#fixadoVisual>pre').forEach(function(e){e.style.width=(zoomAtualFixado*100)+'%';e.style.maxWidth='none'});document.getElementById('fixadoEditor').style.fontSize=(15*zoomAtualFixado)+'px'}
+function montarMiniaturas(){var m=document.getElementById('fixadoMiniaturas');m.innerHTML='';var paginas=document.querySelectorAll('#fixadoVisual canvas');if(!paginas.length){m.style.display='none';return}m.style.display='block';paginas.forEach(function(c,i){var t=document.createElement('canvas');t.width=60;t.height=Math.max(40,60*c.height/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);t.style.cssText='width:60px;display:block;margin:0 auto 8px;background:#fff;border-radius:4px;cursor:pointer;border:2px solid transparent';t.title='Página '+(i+1);t.onclick=function(){c.scrollIntoView({behavior:'smooth'});m.querySelectorAll('canvas').forEach(function(x){x.style.borderColor='transparent'});t.style.borderColor='#45d6c4'};m.appendChild(t)})}
+var _renderCloneOriginal=renderizarCloneVisual;
+renderizarCloneVisual=async function(file){await _renderCloneOriginal(file);document.querySelectorAll('#fixadoVisual canvas').forEach(function(c,i){c.style.boxShadow='0 12px 32px rgba(0,0,0,.45)';c.title='Página '+(i+1)});montarMiniaturas()};
 </script>
 </body>
 </html>
