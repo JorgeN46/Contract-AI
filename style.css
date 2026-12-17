@@ -1396,3 +1396,5 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 #screen-landing .l1-answer>*:nth-child(4){animation-delay:6.2s}
 #screen-landing .l1-answer>*:nth-child(5){animation-delay:7.8s}
 @media (prefers-reduced-motion:reduce){#screen-landing .l1-answer>*{animation:none}}
+
+@media (max-width:760px){#painelFixado{width:100vw!important}}
