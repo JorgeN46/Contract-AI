@@ -491,6 +491,10 @@
   
 
 <div class="attach-menu" id="attachMenu">
+<button class="attach-item" onclick="pickFixado()">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M12 12v6M9.5 15.5h5"/></svg>
+Anexar/fixar arquivo
+</button>
 <button class="attach-item" onclick="pickFile()">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
 Anexar arquivo
@@ -508,6 +512,7 @@ Foto
 Câmera
 </button>
 </div>
+<input type="file" id="fixadoInput" accept=".pdf,.docx,.txt" hidden onchange="aoFixarArquivo(this)" />
 <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" multiple hidden onchange="aoSelecionarArquivo(this)" />
 <input type="file" id="photoInput" accept="image/*" hidden onchange="aoSelecionarArquivo(this)" />
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden onchange="aoSelecionarArquivo(this)" />
@@ -4504,6 +4509,7 @@ async function carregarDadosPlano() {
             }
 
             window.planoAtualUsuario = profile.plan || 'free';
+            var btnUp=document.querySelector('.upgrade-btn'); if(btnUp) btnUp.style.display=(profile.plan&&profile.plan!=='free')?'none':'';
             const chip = document.getElementById('planoSaldoChip');
             if (chip) {
                 const nomePlano = profile.plan === 'free' ? 'Gratuito' : profile.plan === 'essencial' ? 'Essencial' : 'Profissional';
@@ -4781,5 +4787,37 @@ document.querySelectorAll('.l1-reveal').forEach(el=>io.observe(el));
 </script>
 <script src="auth.js"></script>
 <script>document.querySelectorAll('.l1-faq-item').forEach(function(d){d.addEventListener('toggle',function(){if(d.open)document.querySelectorAll('.l1-faq-item[open]').forEach(function(o){if(o!==d)o.open=false})})});</script>
+
+<button id="btnReabrirFixado" onclick="abrirFixado()" title="Abrir documento fixado" aria-label="Abrir documento fixado" style="display:none;position:fixed;right:0;top:45%;z-index:60;padding:12px 8px;border-radius:12px 0 0 12px;background:rgba(69,214,196,.18);border:1px solid rgba(69,214,196,.5);color:#fff;cursor:pointer">📌</button>
+<aside id="painelFixado" style="display:none;position:fixed;right:0;top:0;height:100dvh;width:min(46vw,720px);z-index:70;background:#0b1220;border-left:1px solid rgba(255,255,255,.14);flex-direction:column">
+  <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1)">
+    <b id="fixadoNome" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:14px">Documento</b>
+    <span style="font-size:11px;color:#45d6c4;border:1px solid rgba(69,214,196,.5);border-radius:99px;padding:2px 8px">Cópia editável</span>
+    <button onclick="baixarFixado()" title="Baixar" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Baixar</button>
+    <button onclick="fecharFixado()" title="Fechar" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">✕</button>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.08)">
+    <button onclick="document.execCommand('bold')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer"><b>N</b></button>
+    <button onclick="document.execCommand('italic')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer"><i>I</i></button>
+    <button onclick="document.execCommand('strikeThrough')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer"><s>S</s></button>
+    <button onclick="document.execCommand('hiliteColor',false,'#f5b84c')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Destacar</button>
+    <button onclick="document.execCommand('undo')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Desfazer</button>
+    <button onclick="document.execCommand('redo')" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Refazer</button>
+  </div>
+  <div id="fixadoEditor" contenteditable="true" style="flex:1;overflow:auto;padding:20px;color:#e5e7eb;line-height:1.65;font-size:15px;outline:none;white-space:pre-wrap"></div>
+</aside>
+<script>
+function pickFixado(){document.getElementById('attachMenu').style.display='none';document.getElementById('fixadoInput').click()}
+function escaparFixado(t){return String(t||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function sanitizarFixado(html){var d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(function(e){e.remove()});d.querySelectorAll('*').forEach(function(e){[...e.attributes].forEach(function(a){e.removeAttribute(a.name)});if(!['P','BR','B','STRONG','I','EM','S','MARK','SPAN','DIV'].includes(e.tagName))e.replaceWith(...e.childNodes)});return d.innerHTML}
+async function aoFixarArquivo(input){var file=input.files&&input.files[0];input.value='';if(!file)return;try{var texto=await extrairTextoArquivo(file);texto=String(texto||'').slice(0,500000);var nome=file.name.replace(/[<>"']/g,'');localStorage.setItem('contractai_fixado',JSON.stringify({nome:nome,html:escaparFixado(texto)}));abrirFixado();if(typeof mostrarToast==='function')mostrarToast('Documento fixado ao lado da análise.','sucesso')}catch(e){if(typeof mostrarToast==='function')mostrarToast('Não consegui ler esse arquivo.','erro')}}
+function abrirFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;document.getElementById('fixadoNome').textContent=salvo.nome||'Documento';document.getElementById('fixadoEditor').innerHTML=sanitizarFixado(salvo.html||'');var p=document.getElementById('painelFixado');p.style.display='flex';document.getElementById('btnReabrirFixado').style.display='none'}
+function fecharFixado(){salvarFixado();document.getElementById('painelFixado').style.display='none';document.getElementById('btnReabrirFixado').style.display='block'}
+var fixadoTimer=null;
+function salvarFixado(){var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(!salvo)return;salvo.html=sanitizarFixado(document.getElementById('fixadoEditor').innerHTML).slice(0,600000);localStorage.setItem('contractai_fixado',JSON.stringify(salvo))}
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='fixadoEditor'){clearTimeout(fixadoTimer);fixadoTimer=setTimeout(salvarFixado,800)}});
+function baixarFixado(){salvarFixado();var salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'{}');var blob=new Blob(['<html><head><meta charset="utf-8"></head><body>'+sanitizarFixado(salvo.html||'')+'</body></html>'],{type:'application/msword'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(salvo.nome||'documento').replace(/\.[^.]+$/,'')+'-editado.doc';a.click();URL.revokeObjectURL(a.href)}
+setInterval(function(){var d=document.getElementById('screen-dashboard');var aberto=document.getElementById('painelFixado').style.display==='flex';document.getElementById('btnReabrirFixado').style.display=(!aberto&&d&&d.style.display!=='none'&&localStorage.getItem('contractai_fixado'))?'block':'none'},1000);
+</script>
 </body>
 </html>
