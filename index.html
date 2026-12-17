@@ -133,16 +133,6 @@
       </div>
     </div>
     <div class="l1-app-screen">
-      <aside class="l1-app-side" aria-label="Histórico do Macrus (exemplo)">
-        <div class="l1-side-actions"><span class="l1-side-btn">Contratos</span><span class="l1-side-btn">Playbook</span></div>
-        <div class="l1-new-chat">+ Nova Conversa</div>
-        <div class="l1-side-search">Pesquisar conversas...</div>
-        <div class="l1-side-date">Histórico</div>
-        <div class="l1-side-item l1-on">Análise do contrato de serviços</div>
-        <div class="l1-side-item">Revisão do acordo de sigilo</div>
-        <div class="l1-side-item">Minuta do fornecedor</div>
-        <div class="l1-side-foot"><span>Biblioteca</span><span>Integrações</span><span>Configurações</span><span>Ajuda</span></div>
-      </aside>
       <div class="l1-app-main">
         <div class="l1-chat-body" id="l1-chatBody" aria-live="polite"></div>
         <div class="l1-chat-bar"><span class="l1-plus">+</span><span>Pergunte qualquer coisa ou anexe um arquivo...</span><span class="l1-send">↑</span></div>
@@ -4741,8 +4731,8 @@ const examples=[
  <div class="l1-msg l1-ai"><div class="l1-avatar">M</div><div class="l1-answer"><h3>3 pontos exigem atenção</h3>
  <div class="l1-risk"><b>Risco alto · Cláusula 8.2</b><p>Multa de 40% sobre todo o contrato por atraso de qualquer parcela, sem proporcionalidade.</p></div>
  <div class="l1-source"><b>Fonte oficial para conferir</b><br>O trecho da lei e o link oficial aparecem junto da análise. Você não precisa procurar depois.</div>
- <div class="l1-verdicts"><span class="l1-pill l1-no">Não conforme · multa</span><span class="l1-pill l1-ok">Conforme · foro</span><span class="l1-pill l1-wait">Ausente · reajuste</span></div>
- <div class="l1-msg-actions"><span class="l1-msg-action-btn l1-fontes">Fontes</span><span class="l1-msg-action-btn">Ver Cláusulas</span><span class="l1-msg-action-btn">Redline</span><span class="l1-msg-action-btn">Baixar PDF</span><span class="l1-msg-action-btn">Baixar Word</span></div>
+ <div class="l1-verdicts"><span class="l1-pill l1-no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Não conforme · multa</span><span class="l1-pill l1-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Conforme · foro</span><span class="l1-pill l1-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>Ausente · reajuste</span></div>
+ <div class="l1-msg-actions"><span class="l1-msg-action-btn l1-fontes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Fontes</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Ver Cláusulas</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></svg>Redline</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 19h16"/></svg>Baixar PDF</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/></svg>Baixar Word</span></div>
  </div></div>`},
 {label:'Exemplo 2 de 3 · Playbook',html:`
  <div class="l1-msg l1-user"><div class="l1-file">▤ Minuta_Fornecedor.docx <span>18 páginas</span></div>Compare com as minhas regras salvas.</div>
@@ -4750,22 +4740,22 @@ const examples=[
  <p><b>Multa máxima aceita:</b> 10%. A minuta prevê 25%.</p>
  <p><b>Foro aceito:</b> São Paulo. A minuta mantém São Paulo.</p>
  <p><b>Exclusividade:</b> você não aceita. A minuta não traz essa cláusula.</p>
- <div class="l1-verdicts"><span class="l1-pill l1-no">Não conforme · multa</span><span class="l1-pill l1-ok">Conforme · foro</span><span class="l1-pill l1-wait">Ausente · exclusividade</span></div>
- <div class="l1-msg-actions"><span class="l1-msg-action-btn l1-fontes">Fontes</span><span class="l1-msg-action-btn">Ver Cláusulas</span><span class="l1-msg-action-btn">Playbook</span><span class="l1-msg-action-btn">Baixar PDF</span></div>
+ <div class="l1-verdicts"><span class="l1-pill l1-no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Não conforme · multa</span><span class="l1-pill l1-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Conforme · foro</span><span class="l1-pill l1-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>Ausente · exclusividade</span></div>
+ <div class="l1-msg-actions"><span class="l1-msg-action-btn l1-fontes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Fontes</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Ver Cláusulas</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M9 12l2 2 4-4"/></svg>Playbook</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 19h16"/></svg>Baixar PDF</span></div>
  </div></div>`},
 {label:'Exemplo 3 de 3 · Correções e download',html:`
  <div class="l1-msg l1-user"><div class="l1-file">▤ Contrato_Locacao.pdf <span>26 páginas</span></div>Prepare a correção da cláusula de rescisão.</div>
  <div class="l1-msg l1-ai"><div class="l1-avatar">M</div><div class="l1-answer"><h3>Correções marcadas, prontas para revisar</h3>
  <div class="l1-redline">A parte poderá rescindir mediante aviso de <span class="l1-del">5 dias</span> <span class="l1-add">30 dias</span>, sem multa após o 12º mês.</div>
  <p>Depois de aprovar, baixe em PDF, Word ou planilha. Ou envie para o Notion.</p>
- <div class="l1-verdicts"><span class="l1-pill l1-ok">Correções prontas</span><span class="l1-pill l1-ok">Etapa: Em revisão</span></div>
- <div class="l1-msg-actions"><span class="l1-msg-action-btn">Redline</span><span class="l1-msg-action-btn">Baixar Word</span><span class="l1-msg-action-btn">Baixar PDF</span><span class="l1-msg-action-btn">Planilha</span><span class="l1-msg-action-btn">Notion</span></div>
+ <div class="l1-verdicts"><span class="l1-pill l1-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Correções prontas</span><span class="l1-pill l1-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Etapa: Em revisão</span></div>
+ <div class="l1-msg-actions"><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></svg>Redline</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/></svg>Baixar Word</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 19h16"/></svg>Baixar PDF</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 16h16M10 4v16M16 4v16"/></svg>Planilha</span><span class="l1-msg-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4h9l3 3v13H6z"/><path d="M9 17V8l6 9V8"/></svg>Notion</span></div>
  </div></div>`}
 ];
 const body=document.getElementById('l1-chatBody'),label=document.getElementById('l1-exampleLabel'),bar=document.getElementById('l1-progressBar');
 const tabs=[...document.querySelectorAll('[data-example]')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let current=0,timer=null,started=0,shellVisible=true;const DURATION=6500;
+let current=0,timer=null,started=0,shellVisible=true;const DURATION=11000;
 function show(i){
  current=i;body.innerHTML=examples[i].html;label.textContent=examples[i].label;
  tabs.forEach((t,j)=>t.classList.toggle('l1-active',i===j));
