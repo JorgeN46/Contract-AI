@@ -1407,3 +1407,4 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 @media (max-width:760px){#fixadoMiniaturas{display:none!important}#fixadoEditor{margin:12px}}
 .fixado-bloco:hover{background:rgba(69,214,196,.08)}
 .fixado-bloco{line-height:1.75;text-align:justify;white-space:pre-wrap}
+.bloco-titulo{font-weight:700;font-size:18px;text-align:center}.bloco-lista{margin-left:20px}.bloco-tabela{border:1px solid #d1d5db;padding:8px}
