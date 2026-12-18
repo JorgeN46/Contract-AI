@@ -4976,7 +4976,11 @@ setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa){m
 </script>
 
 <script>
-setInterval(function(){document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible';s.style.color='inherit'})},800);
+setInterval(function(){document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible';})},800);
+</script>
+
+<script>
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[class*=miniatura],[class*=thumb]');if(t){var paginas=document.querySelectorAll('#fixadoMesa canvas');var idx=[].indexOf.call(t.parentNode.children,t);if(paginas[idx])paginas[idx].scrollIntoView({behavior:'smooth'})}});
 </script>
 </body>
 </html>
