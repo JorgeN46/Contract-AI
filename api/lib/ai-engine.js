@@ -81,9 +81,9 @@ function decidirModelo(planoUsuario, modoSelecionado, developerModel, isAdmin) {
 // 🔌 CONEXÃO COM A OPENROUTER (TEXTO + IMAGENS)
 // ==========================================
 async function executarStream(modelo, messages, systemInstruction, res, fontesConsultadas) {
-  const url = 'https://openrouter.ai/api/v1/chat/completions';
+  const ehGoogle = modelo && modelo.startsWith('google/'); const url = ehGoogle ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
   const headers = {
-    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Authorization': `Bearer ${ehGoogle ? process.env.GOOGLE_API_KEY : process.env.OPENROUTER_API_KEY}`,
     'Content-Type': 'application/json',
     'HTTP-Referer': 'https://macrus.app',
     'X-Title': 'Macrus'
