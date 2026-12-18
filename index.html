@@ -4982,5 +4982,11 @@ setInterval(function(){document.querySelectorAll('.fixado-trecho').forEach(funct
 <script>
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[class*=miniatura],[class*=thumb]');if(t){var paginas=document.querySelectorAll('#fixadoMesa canvas');var idx=[].indexOf.call(t.parentNode.children,t);if(paginas[idx])paginas[idx].scrollIntoView({behavior:'smooth'})}});
 </script>
+
+<script>
+document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files[0]){var f=e.target.files[0];var r=new FileReader();r.onload=function(){try{localStorage.setItem('contractai_original_data',r.result);localStorage.setItem('contractai_original_nome',f.name)}catch(err){}};r.readAsDataURL(f)}});
+var _abrirAntes=abrirFixado;
+abrirFixado=function(){_abrirAntes();var d=localStorage.getItem('contractai_original_data');var n=localStorage.getItem('contractai_original_nome')||'documento.pdf';if(d&&!document.querySelector('#fixadoVisual canvas')){fetch(d).then(function(r){return r.blob()}).then(function(b){renderizarCloneVisual(new File([b],n,{type:b.type}))})}};
+</script>
 </body>
 </html>
