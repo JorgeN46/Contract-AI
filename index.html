@@ -4984,9 +4984,9 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
 </script>
 
 <script>
-document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files[0]){var f=e.target.files[0];var r=new FileReader();r.onload=function(){try{localStorage.setItem('contractai_original_data',r.result);localStorage.setItem('contractai_original_nome',f.name)}catch(err){}};r.readAsDataURL(f)}});
+document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files&&e.target.files[0]){var f=e.target.files[0];var r=new FileReader();r.onload=function(){try{localStorage.setItem('contractai_original_data',r.result);localStorage.setItem('contractai_original_nome',f.name)}catch(err){}};r.readAsDataURL(f)}},true);
 var _abrirAntes=abrirFixado;
-abrirFixado=function(){_abrirAntes();var d=localStorage.getItem('contractai_original_data');var n=localStorage.getItem('contractai_original_nome')||'documento.pdf';if(d&&!document.querySelector('#fixadoVisual canvas')){fetch(d).then(function(r){return r.blob()}).then(function(b){renderizarCloneVisual(new File([b],n,{type:b.type}))})}};
+abrirFixado=function(){_abrirAntes();var painel=document.getElementById('painelFixado');if(!painel||painel.style.display!=='flex')return;var d=localStorage.getItem('contractai_original_data');var n=localStorage.getItem('contractai_original_nome')||'documento.pdf';var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(d&&salvo&&salvo.nome===n&&!document.querySelector('#fixadoVisual canvas')){fetch(d).then(function(r){return r.blob()}).then(function(b){renderizarCloneVisual(new File([b],n,{type:b.type}))})}};
 </script>
 </body>
 </html>
