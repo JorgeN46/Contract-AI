@@ -4955,7 +4955,7 @@ document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e
 </script>
 
 <script>
-setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa&&mesa.style.display!=='none'){mesa.querySelectorAll('canvas').forEach(function(c){c.style.pointerEvents='none'});if(!mesa.dataset.editavel){mesa.dataset.editavel='1';mesa.contentEditable='true';mesa.style.outline='2px dashed #45d6c4'}}},800);
+setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa&&mesa.style.display!=='none'){mesa.querySelectorAll('canvas').forEach(function(c){c.style.pointerEvents='none'});if(!mesa.dataset.editavel){mesa.dataset.editavel='1';mesa.style.outline='2px dashed #45d6c4'}}},800);
 </script>
 
 <script>
@@ -4972,7 +4972,7 @@ window.criarAreaEdicao=function(){var n=document.getElementById('nomeProjeto');i
 </script>
 
 <script>
-setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa){mesa.contentEditable='true';mesa.querySelectorAll('*').forEach(function(el){el.contentEditable='true'})}},800);
+setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa){mesa.contentEditable='true';}},800);
 </script>
 </body>
 </html>
