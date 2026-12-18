@@ -491,10 +491,7 @@
   
 
 <div class="attach-menu" id="attachMenu">
-<button class="attach-item" onclick="pickFixado()">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M12 12v6M9.5 15.5h5"/></svg>
-Anexar/fixar arquivo
-</button>
+
 <button class="attach-item" onclick="pickFile()">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
 Anexar arquivo
@@ -4872,6 +4869,35 @@ function desfazerFixado(){if(window._historicoIndice<=0)return;window._historico
 function refazerFixado(){if(window._historicoIndice>=window._historicoFixado.length-1)return;window._historicoIndice++;aplicarHistorico()}
 function aplicarHistorico(){try{var s=JSON.parse(localStorage.getItem('contractai_fixado')||'null');if(!s)return;s.edicoes=JSON.parse(window._historicoFixado[window._historicoIndice]||'[]');localStorage.setItem('contractai_fixado',JSON.stringify(s));document.querySelectorAll('.fixado-trecho').forEach(function(span){var ed=s.edicoes.find(function(e){return e.pagina===Number(span.dataset.pagina)&&e.item===Number(span.dataset.item)});if(ed){span.textContent=ed.texto;span.style.background='#fff';span.style.color='#111'}else{span.textContent=span.dataset.original||span.textContent;span.style.background='';span.style.color='transparent'}})}catch(e){}}
 document.addEventListener('keydown',function(e){if(!document.getElementById('painelFixado')||document.getElementById('painelFixado').style.display!=='flex')return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?refazerFixado():desfazerFixado()}});
+</script>
+
+<div id="areaArquivos" style="display:none;position:fixed;inset:0;background:#070b14;z-index:90;color:#fff;padding:20px;overflow:auto">
+<button onclick="document.getElementById('areaArquivos').style.display='none'" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer">← Voltar ao chat</button>
+<h2>Arquivos e edição</h2>
+<input id="buscaArquivos" placeholder="Pesquisar por nome" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0b1220;color:#fff">
+<select id="filtroArquivos" style="margin:12px 0;padding:10px;border-radius:8px;background:#0b1220;color:#fff"><option>Recentes</option><option>Maiores</option><option>Menores</option></select>
+<button onclick="criarAreaEdicao()" style="display:block;background:#45d6c4;color:#04211d;border:none;border-radius:10px;padding:14px 20px;font-weight:700;cursor:pointer">Criar área de edição</button>
+<div id="listaAreas" style="margin-top:20px"></div>
+<h3>Histórico de uploads e downloads</h3><div id="historicoArquivos"></div>
+</div>
+<script>
+function criarAreaEdicao(){var nome=prompt('Nome da área de edição');if(!nome)return;var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.push({nome:nome,criada:Date.now()});localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas();document.getElementById('fixadoInput').click()}
+function renderizarAreas(){var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');document.getElementById('listaAreas').innerHTML=areas.map(function(a){var d=document.createElement('div');d.textContent=a.nome;return d.outerHTML}).join('')}
+</script>
+
+<script>
+function clonarBlocoSelecionado(){var sel=document.querySelector('.fixado-bloco:focus')||document.querySelector('.fixado-bloco');if(!sel)return;var copia=sel.cloneNode(true);copia.textContent=sel.textContent;sel.parentNode.insertBefore(copia,sel.nextSibling);if(typeof salvarFixado==='function')salvarFixado()}
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+var btn=document.createElement('button');btn.textContent='Arquivos e edição';btn.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px;background:rgba(69,214,196,.15);color:#fff;border:1px solid rgba(69,214,196,.4);cursor:pointer;font-weight:600';
+btn.onclick=function(){document.getElementById('areaArquivos').style.display='block';renderizarAreas()};
+var nova=document.querySelector('[onclick*="novoChat"]')||Array.from(document.querySelectorAll('button')).find(function(b){return b.textContent.includes('Nova Conversa')});
+if(nova&&nova.parentNode)nova.parentNode.insertBefore(btn,nova);
+var flut=document.getElementById('btnReabrirFixado');if(flut)flut.style.display='none';
+var abas=document.getElementById('abasFixado');if(abas)abas.style.display='none';
+});
 </script>
 </body>
 </html>
