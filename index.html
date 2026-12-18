@@ -4974,5 +4974,9 @@ window.criarAreaEdicao=function(){var n=document.getElementById('nomeProjeto');i
 <script>
 setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa){mesa.contentEditable='true';}},800);
 </script>
+
+<script>
+setInterval(function(){document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible';s.style.color='inherit'})},800);
+</script>
 </body>
 </html>
