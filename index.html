@@ -4941,7 +4941,7 @@ function renderizarAreas(){var areas=[];try{areas=JSON.parse(localStorage.getIte
 document.getElementById('listaAreas').innerHTML=areas.map(function(a,i){
 var d=new Date(a.ultima||a.criada||Date.now());
 return '<div style="background:#0b1220;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;margin-bottom:10px"><b>'+a.nome+'</b><br><small style="color:#9ca3af">'+(a.arquivo||'arquivo')+' · '+d.toLocaleString('pt-BR')+'</small><br><button onclick="abrirFixado()" style="margin:8px 8px 0 0;background:#45d6c4;color:#04211d;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer">Editar</button><button onclick="baixarFixado()" style="margin:8px 8px 0 0;background:none;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:8px 14px;cursor:pointer">Download</button><button onclick="deletarArea('+i+')" style="margin-top:8px;background:none;color:#f87171;border:1px solid rgba(248,113,113,.4);border-radius:8px;padding:8px 14px;cursor:pointer">Deletar</button></div>'}).join('')}
-function deletarArea(i){var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.splice(i,1);localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas()}
+function deletarArea(i){if(!confirm('Tem certeza que deseja deletar?'))return;var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.splice(i,1);localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas()}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#zonaUpload')){e.preventDefault();document.getElementById('fixadoInput').click()}});
 </script>
 
