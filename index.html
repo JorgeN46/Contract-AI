@@ -4891,9 +4891,9 @@ function clonarBlocoSelecionado(){var sel=document.querySelector('.fixado-bloco:
 
 <script>
 document.addEventListener('DOMContentLoaded',function(){
-var btn=document.createElement('button');btn.textContent='Arquivos e edição';btn.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px;background:rgba(69,214,196,.15);color:#fff;border:1px solid rgba(69,214,196,.4);cursor:pointer;font-weight:600';
+var btn=document.createElement('button');btn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M14 12l4 4M18 12l-4 4"/></svg> Arquivos e edição';btn.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:12px;background:linear-gradient(135deg,rgba(69,214,196,.25),rgba(59,130,246,.25));color:#fff;border:1px solid rgba(69,214,196,.5);cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;justify-content:center';
 btn.onclick=function(){document.getElementById('areaArquivos').style.display='block';renderizarAreas()};
-var nova=document.querySelector('[onclick*="novoChat"]')||Array.from(document.querySelectorAll('button')).find(function(b){return b.textContent.includes('Nova Conversa')});
+var nova=Array.from(document.querySelectorAll('button')).find(function(b){return b.textContent.trim().includes('Nova Conversa')&&b.closest('aside,nav,[class*=sidebar],[class*=drawer]')})||Array.from(document.querySelectorAll('button')).filter(function(b){return b.textContent.includes('Nova Conversa')}).pop();
 if(nova&&nova.parentNode)nova.parentNode.insertBefore(btn,nova);
 var flut=document.getElementById('btnReabrirFixado');if(flut)flut.style.display='none';
 var abas=document.getElementById('abasFixado');if(abas)abas.style.display='none';
