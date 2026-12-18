@@ -4961,5 +4961,14 @@ setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa&&m
 <script>
 document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files&&e.target.files[0]){var paginas=Math.max(1,Math.round(e.target.files[0].size/1048576*10));alert('IA Gemini vai identificar parágrafos e recursos para atualizar as ferramentas. Estimativa: '+paginas+' página(s), '+(paginas*1700)+' tokens, '+(paginas*20)+' créditos.')}});
 </script>
+
+<script>
+document.addEventListener('click',function(e){var i=document.getElementById('fixadoInput');if(i&&(e.target===i||e.target.closest&&e.target.closest('#zonaUpload')))i.value=''});
+</script>
+
+<script>
+var _criarOriginal=window.criarAreaEdicao;
+window.criarAreaEdicao=function(){var n=document.getElementById('nomeProjeto');if(n){n.value='';n.style.display='block'}var z=document.getElementById('zonaUpload');if(z)z.style.display='none';window._etapaProjeto=1;_criarOriginal()};
+</script>
 </body>
 </html>
