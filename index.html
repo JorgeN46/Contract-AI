@@ -4931,5 +4931,23 @@ window.avancarProjeto=function(){
  _avancarOriginal();window._etapaProjeto=2;
 };
 </script>
+
+<script>
+setInterval(function(){var p=document.getElementById('painelFixado');if(p&&p.style.display==='flex'){p.style.width='100vw';p.style.maxWidth='100vw';p.style.left='0';p.style.zIndex='99'}},500);
+</script>
+
+<script>
+function renderizarAreas(){var areas=[];try{areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]')}catch(e){}
+document.getElementById('listaAreas').innerHTML=areas.map(function(a,i){
+var d=new Date(a.ultima||a.criada||Date.now());
+return '<div style="background:#0b1220;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;margin-bottom:10px"><b>'+a.nome+'</b><br><small style="color:#9ca3af">'+(a.arquivo||'arquivo')+' · '+d.toLocaleString('pt-BR')+'</small><br><button onclick="abrirFixado()" style="margin:8px 8px 0 0;background:#45d6c4;color:#04211d;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer">Editar</button><button onclick="baixarFixado()" style="margin:8px 8px 0 0;background:none;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:8px 14px;cursor:pointer">Download</button><button onclick="deletarArea('+i+')" style="margin-top:8px;background:none;color:#f87171;border:1px solid rgba(248,113,113,.4);border-radius:8px;padding:8px 14px;cursor:pointer">Deletar</button></div>'}).join('')}
+function deletarArea(i){var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.splice(i,1);localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas()}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#zonaUpload')){e.preventDefault();document.getElementById('fixadoInput').click()}});
+</script>
+
+<script>
+document.addEventListener('input',function(e){if(e.target.placeholder&&e.target.placeholder.indexOf('Pesquisar')>-1){var q=e.target.value.toLowerCase();document.querySelectorAll('#listaAreas>div').forEach(function(c){c.style.display=c.textContent.toLowerCase().indexOf(q)>-1?'':'none'})}});
+document.addEventListener('change',function(e){if(e.target.tagName==='SELECT'&&/Recentes|Maiores|Menores/.test(e.target.value)){renderizarAreas()}});
+</script>
 </body>
 </html>
