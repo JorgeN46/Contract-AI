@@ -4881,7 +4881,7 @@ document.addEventListener('keydown',function(e){if(!document.getElementById('pai
 <h3>Histórico de uploads e downloads</h3><div id="historicoArquivos"></div>
 </div>
 <script>
-function criarAreaEdicao(){var nome=prompt('Nome da área de edição');if(!nome)return;var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.push({nome:nome,criada:Date.now()});localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas();document.getElementById('fixadoInput').click()}
+function criarAreaEdicao(){document.getElementById('modalProjeto').style.display='flex';return;var nome=prompt('Nome da área de edição');if(!nome)return;var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.push({nome:nome,criada:Date.now()});localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas();document.getElementById('fixadoInput').click()}
 function renderizarAreas(){var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');document.getElementById('listaAreas').innerHTML=areas.map(function(a){var d=document.createElement('div');d.textContent=a.nome;return d.outerHTML}).join('')}
 </script>
 
@@ -4898,6 +4898,18 @@ if(nova&&nova.parentNode)nova.parentNode.insertBefore(btn,nova);
 var flut=document.getElementById('btnReabrirFixado');if(flut)flut.style.display='none';
 var abas=document.getElementById('abasFixado');if(abas)abas.style.display='none';
 });
+</script>
+
+<div id="modalProjeto" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:95;align-items:center;justify-content:center">
+<div style="background:#0b1220;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:24px;width:min(420px,90vw);color:#fff">
+<h3 id="modalProjetoTitulo">Nome do projeto</h3>
+<input id="nomeProjeto" placeholder="Ex.: Contrato Luxen" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#070b14;color:#fff">
+<div id="zonaUpload" style="display:none;border:2px dashed #45d6c4;border-radius:12px;padding:32px;text-align:center;margin-top:16px">Arraste os arquivos para cá<br><span style="color:#45d6c4;text-decoration:underline">ou escolha os arquivos</span><div id="filaUpload" style="text-align:left;margin-top:12px"></div></div>
+<button onclick="avancarProjeto()" style="width:100%;margin-top:16px;background:#45d6c4;color:#04211d;border:none;border-radius:10px;padding:14px;font-weight:700;cursor:pointer">Continuar</button>
+</div></div>
+<script>
+function avancarProjeto(){var nome=document.getElementById('nomeProjeto').value.trim();if(!nome)return;document.getElementById('modalProjetoTitulo').textContent=nome;document.getElementById('nomeProjeto').style.display='none';document.getElementById('zonaUpload').style.display='block';window._projetoAtual=nome;var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.push({nome:nome,criada:Date.now(),ultima:Date.now()});localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas()}
+document.addEventListener('click',function(e){if(e.target.id==='zonaUpload')document.getElementById('fixadoInput').click()});document.addEventListener('dragover',function(e){if(e.target.id==='zonaUpload')e.preventDefault()});document.addEventListener('drop',function(e){if(e.target.id==='zonaUpload'){e.preventDefault();document.getElementById('modalProjeto').style.display='none';document.getElementById('nomeProjeto').style.display='block';document.getElementById('zonaUpload').style.display='none'}});
 </script>
 </body>
 </html>
