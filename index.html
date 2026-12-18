@@ -4953,5 +4953,13 @@ document.addEventListener('change',function(e){if(e.target.tagName==='SELECT'&&/
 <script>
 document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files&&e.target.files[0]){var mb=e.target.files[0].size/1048576;var paginas=Math.max(1,Math.round(mb*10));var tokens=paginas*1700;var creditos=paginas*20;if(!confirm('O Gemini vai identificar parágrafos e recursos do PDF. Estimativa: '+paginas+' página(s), '+tokens+' tokens, '+creditos+' créditos. Continuar?')){e.target.value=''}}});
 </script>
+
+<script>
+setInterval(function(){var mesa=document.getElementById('fixadoMesa');if(mesa&&mesa.style.display!=='none'){mesa.querySelectorAll('canvas').forEach(function(c){c.style.pointerEvents='none'});if(!mesa.dataset.editavel){mesa.dataset.editavel='1';mesa.contentEditable='true';mesa.style.outline='2px dashed #45d6c4'}}},800);
+</script>
+
+<script>
+document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files&&e.target.files[0]){var paginas=Math.max(1,Math.round(e.target.files[0].size/1048576*10));alert('IA Gemini vai identificar parágrafos e recursos para atualizar as ferramentas. Estimativa: '+paginas+' página(s), '+(paginas*1700)+' tokens, '+(paginas*20)+' créditos.')}});
+</script>
 </body>
 </html>
