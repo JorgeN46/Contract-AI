@@ -1413,3 +1413,5 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 #fixadoMesa canvas{display:block!important;visibility:visible!important}
 #fixadoMesa{pointer-events:auto!important}
 .fixado-trecho{pointer-events:auto!important;cursor:text!important}
+#fixadoMesa{overflow-y:auto!important;max-height:calc(100vh - 120px)!important}
+#painelFixado{overflow-y:auto!important}
