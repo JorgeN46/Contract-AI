@@ -4988,5 +4988,9 @@ document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e
 var _abrirAntes=abrirFixado;
 abrirFixado=function(){_abrirAntes();var painel=document.getElementById('painelFixado');if(!painel||painel.style.display!=='flex')return;var d=localStorage.getItem('contractai_original_data');var n=localStorage.getItem('contractai_original_nome')||'documento.pdf';var salvo=null;try{salvo=JSON.parse(localStorage.getItem('contractai_fixado')||'null')}catch(e){}if(d&&salvo&&salvo.nome===n&&!document.querySelector('#fixadoVisual canvas')){fetch(d).then(function(r){return r.blob()}).then(function(b){renderizarCloneVisual(new File([b],n,{type:b.type}))})}};
 </script>
+
+<script>
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&/✏|lápis|lapis|editar/i.test(b.textContent+' '+(b.title||''))){document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible'});var ed=document.getElementById('fixadoEditor');if(ed)ed.contentEditable='true';if(typeof mostrarToast==='function')mostrarToast('Edição ativada. Clique no trecho.','sucesso')}});
+</script>
 </body>
 </html>
