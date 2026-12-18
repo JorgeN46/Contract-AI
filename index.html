@@ -4916,5 +4916,20 @@ document.addEventListener('click',function(e){if(e.target.id==='zonaUpload')docu
 document.addEventListener('click',function(e){if(e.target.id==='modalProjeto'){e.target.style.display='none'}});
 document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files&&e.target.files[0]){document.getElementById('modalProjeto').style.display='none';document.getElementById('areaArquivos').style.display='none';if(typeof abrirFixado==='function')setTimeout(abrirFixado,500)}});
 </script>
+
+<script>
+window._etapaProjeto=1;
+var _avancarOriginal=window.avancarProjeto;
+window.avancarProjeto=function(){
+ if(window._etapaProjeto===2){
+  document.getElementById('modalProjeto').style.display='none';
+  document.getElementById('areaArquivos').style.display='none';
+  window._etapaProjeto=1;
+  renderizarAreas();if(typeof abrirFixado==='function')abrirFixado();
+  return;
+ }
+ _avancarOriginal();window._etapaProjeto=2;
+};
+</script>
 </body>
 </html>
