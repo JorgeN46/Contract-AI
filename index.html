@@ -4990,7 +4990,10 @@ abrirFixado=function(){_abrirAntes();var painel=document.getElementById('painelF
 </script>
 
 <script>
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&/✏|lápis|lapis|editar/i.test(b.textContent+' '+(b.title||''))){document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible'});var ed=document.getElementById('fixadoEditor');if(ed)ed.contentEditable='true';if(typeof mostrarToast==='function')mostrarToast('Edição ativada. Clique no trecho.','sucesso')}});
+var _editandoOriginalFixado=false;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;var v=document.getElementById('fixadoVisual');var noOriginal=v&&v.style.display!=='none';if(b.id==='btnAlternarClone'&&noOriginal&&!_editandoOriginalFixado){e.preventDefault();e.stopPropagation();_editandoOriginalFixado=true;document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible'});b.textContent='Ver cópia editável';if(typeof mostrarToast==='function')mostrarToast('Edição ativada no Original. Clique no trecho.','sucesso');return}if(b.id==='btnAlternarClone'){_editandoOriginalFixado=false;return}if(/✏|lápis|lapis|editar/i.test(b.textContent+' '+(b.title||''))){document.querySelectorAll('.fixado-trecho').forEach(function(s){s.contentEditable='true';s.style.display='inline';s.style.visibility='visible'});var ed=document.getElementById('fixadoEditor');if(ed)ed.contentEditable='true';if(typeof mostrarToast==='function')mostrarToast('Edição ativada. Clique no trecho.','sucesso')}},true);
 </script>
+
+<style>.fixado-trecho:focus{color:#111!important;background:#fff!important;caret-color:#111}</style>
 </body>
 </html>
