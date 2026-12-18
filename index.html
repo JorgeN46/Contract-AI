@@ -4911,5 +4911,10 @@ var abas=document.getElementById('abasFixado');if(abas)abas.style.display='none'
 function avancarProjeto(){var nome=document.getElementById('nomeProjeto').value.trim();if(!nome)return;document.getElementById('modalProjetoTitulo').textContent=nome;document.getElementById('nomeProjeto').style.display='none';document.getElementById('zonaUpload').style.display='block';window._projetoAtual=nome;var areas=JSON.parse(localStorage.getItem('contractai_areas')||'[]');areas.push({nome:nome,criada:Date.now(),ultima:Date.now()});localStorage.setItem('contractai_areas',JSON.stringify(areas));renderizarAreas()}
 document.addEventListener('click',function(e){if(e.target.id==='zonaUpload')document.getElementById('fixadoInput').click()});document.addEventListener('dragover',function(e){if(e.target.id==='zonaUpload')e.preventDefault()});document.addEventListener('drop',function(e){if(e.target.id==='zonaUpload'){e.preventDefault();document.getElementById('modalProjeto').style.display='none';document.getElementById('nomeProjeto').style.display='block';document.getElementById('zonaUpload').style.display='none'}});
 </script>
+
+<script>
+document.addEventListener('click',function(e){if(e.target.id==='modalProjeto'){e.target.style.display='none'}});
+document.addEventListener('change',function(e){if(e.target.id==='fixadoInput'&&e.target.files&&e.target.files[0]){document.getElementById('modalProjeto').style.display='none';document.getElementById('areaArquivos').style.display='none';if(typeof abrirFixado==='function')setTimeout(abrirFixado,500)}});
+</script>
 </body>
 </html>
