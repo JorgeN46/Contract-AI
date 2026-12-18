@@ -1420,3 +1420,4 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 #fixadoMiniaturas canvas{pointer-events:auto!important;position:relative;z-index:1000}
 .fixado-trecho{color:transparent!important;text-shadow:none!important}.fixado-trecho:focus{color:#111!important;background:#fff!important}
 #fixadoVisual canvas{image-rendering:auto}
+.fixado-trecho{pointer-events:auto!important;cursor:text!important}.fixado-trecho:focus{color:#111!important;background:#fff!important;outline:2px solid #45d6c4!important;caret-color:#111}
