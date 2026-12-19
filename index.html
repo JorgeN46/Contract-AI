@@ -4995,5 +4995,51 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 </script>
 
 <style>.fixado-trecho:focus{color:#111!important;background:#fff!important;caret-color:#111}</style>
+
+<script>
+(function(){
+var DB='macrus_arquivos',STORE='arquivos';
+function db(){return new Promise(function(res,rej){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function tx(modo,fn){return db().then(function(d){return new Promise(function(res,rej){var t=d.transaction(STORE,modo),s=t.objectStore(STORE),q=fn(s);t.oncomplete=function(){res(q&&q.result)};t.onerror=function(){rej(t.error)}})})}
+function uid(){return localStorage.getItem('contractai_user_id')||'local'}
+window.salvarArquivoBiblioteca=function(blob,nome,origem){if(!blob)return Promise.resolve();var item={id:Date.now()+'-'+Math.random().toString(36).slice(2),user_id:uid(),nome:nome||'arquivo',tipo:blob.type||'',tamanho:blob.size||0,criado:Date.now(),origem:origem||'chat',blob:blob};return tx('readwrite',function(s){return s.put(item)}).then(function(){renderizarArquivos()}).catch(function(){})};
+function listar(){return tx('readonly',function(s){return s.getAll()}).then(function(a){return (a||[]).filter(function(x){return x.user_id===uid()})}).catch(function(){return[]})}
+function fmt(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' kB'}
+var pasta='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#45d6c4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+function montar(){
+ ['btnReabrirFixado','abasFixado','modalProjeto','painelFixado'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove()});
+ document.querySelectorAll('button').forEach(function(b){if(b.textContent.includes('Arquivos e edição')){b.innerHTML=pasta+'<span>Arquivos</span>';b.onclick=function(){document.getElementById('areaArquivos').style.display='block';renderizarArquivos()}}});
+ var a=document.getElementById('areaArquivos');if(!a||a.dataset.biblioteca)return;a.dataset.biblioteca='1';
+ a.innerHTML='<button id="voltarArquivos" style="background:none;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer">← Voltar ao chat</button><h2 style="display:flex;align-items:center;gap:10px">'+pasta+'Arquivos</h2><div style="display:flex;align-items:center;gap:8px;background:#0b1220;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:0 8px 0 14px"><input id="buscaArquivos" placeholder="Pesquisar por nome" style="flex:1;background:none;border:none;outline:none;color:#fff;padding:14px 0"><select id="filtroArquivos" aria-label="Filtrar arquivos" style="background:#111827;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:9px"><option value="recentes">Recentes</option><option value="antigos">Mais antigos</option><option value="maiores">Maiores</option><option value="menores">Menores</option><option value="imagens">Só imagens</option><option value="documentos">Só documentos</option><option value="chat">Enviados por mim</option><option value="ia">Gerados por IA</option></select></div><div id="gradeArquivos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:18px"></div>';
+ document.getElementById('voltarArquivos').onclick=function(){a.style.display='none'};
+ document.getElementById('buscaArquivos').oninput=renderizarArquivos;
+ document.getElementById('filtroArquivos').onchange=renderizarArquivos;
+}
+window.renderizarArquivos=function(){montar();var g=document.getElementById('gradeArquivos');if(!g)return;listar().then(function(items){
+ var q=(document.getElementById('buscaArquivos').value||'').toLowerCase(),f=document.getElementById('filtroArquivos').value;
+ items=items.filter(function(x){return x.nome.toLowerCase().includes(q)});
+ if(f==='imagens')items=items.filter(function(x){return x.tipo.startsWith('image/')});
+ if(f==='documentos')items=items.filter(function(x){return !x.tipo.startsWith('image/')});
+ if(f==='chat'||f==='ia')items=items.filter(function(x){return x.origem===f});
+ items.sort(function(x,y){return f==='antigos'?x.criado-y.criado:f==='maiores'?y.tamanho-x.tamanho:f==='menores'?x.tamanho-y.tamanho:y.criado-x.criado});
+ g.innerHTML=items.length?'':'<p style="color:#9ca3af">Nenhum arquivo ainda. Envie um arquivo ou imagem no chat, ou gere algo com a IA.</p>';
+ items.forEach(function(x){var url=URL.createObjectURL(x.blob),card=document.createElement('div');card.style.cssText='background:#0b1220;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;cursor:pointer';
+ var thumb=x.tipo.startsWith('image/')?'<img src="'+url+'" style="width:100%;height:130px;object-fit:cover;display:block">':'<div style="height:130px;display:flex;align-items:center;justify-content:center;background:#111827">'+pasta+'</div>';
+ card.innerHTML=thumb+'<div style="padding:10px"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></b><small style="color:#9ca3af">'+fmt(x.tamanho)+' · '+new Date(x.criado).toLocaleDateString('pt-BR')+(x.origem==='ia'?' · IA':'')+'</small><div style="display:flex;gap:6px;margin-top:10px"><button data-a="abrir">Abrir</button><button data-a="compartilhar">Compartilhar</button><button data-a="baixar">Baixar</button><button data-a="excluir" style="color:#f87171">Excluir</button></div></div>';
+ card.querySelector('b').textContent=x.nome;
+ card.querySelectorAll('button').forEach(function(b){b.style.cssText+='flex:1;background:#111827;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:7px 2px;cursor:pointer;font-size:11px';b.onclick=function(ev){ev.stopPropagation();acao(x,b.dataset.a,url)}});
+ card.onclick=function(){acao(x,'abrir',url)};g.appendChild(card)});
+})};
+function acao(x,a,url){if(a==='abrir')window.open(url,'_blank');
+ if(a==='baixar'){var l=document.createElement('a');l.href=url;l.download=x.nome;l.click()}
+ if(a==='excluir'){if(confirm('Tem certeza que deseja deletar?'))tx('readwrite',function(s){return s.delete(x.id)}).then(renderizarArquivos)}
+ if(a==='compartilhar'){var file=new File([x.blob],x.nome,{type:x.tipo});if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:x.nome}).catch(function(){});else if(navigator.share)navigator.share({title:x.nome,text:x.nome}).catch(function(){});else acao(x,'baixar',url)}}
+document.addEventListener('change',function(e){if(e.target.type==='file'&&e.target.id!=='fixadoInput'&&e.target.files)Array.from(e.target.files).forEach(function(f){salvarArquivoBiblioteca(f,f.name,'chat')})},true);
+var vistos={};
+function capturarIA(){document.querySelectorAll('img[alt="Imagem gerada"],a[download="macrus-imagem.png"]').forEach(function(e){var src=e.src||e.href;if(!src||vistos[src])return;vistos[src]=1;fetch(src).then(function(r){return r.blob()}).then(function(b){salvarArquivoBiblioteca(b,'imagem-gerada-'+new Date().toISOString().slice(0,10)+'.png','ia')}).catch(function(){})})}
+new MutationObserver(capturarIA).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',montar);setInterval(montar,1000);
+})();
+</script>
 </body>
 </html>
