@@ -5061,5 +5061,8 @@ new MutationObserver(capturarIA).observe(document.documentElement,{childList:tru
 document.addEventListener('DOMContentLoaded',function(){montar();setTimeout(capturarIA,1500)});setInterval(montar,1000);
 })();
 </script>
+<script>
+setInterval(function(){var ta=document.querySelector('textarea');if(!ta)return;var box=document.getElementById('estimativaCreditos');if(!box){box=document.createElement('div');box.id='estimativaCreditos';box.style.cssText='font-size:12px;color:#9ca3af;text-align:center;margin:4px auto';ta.parentNode.insertBefore(box,ta)}var anexo=(window.textoArquivoExtraido||'').length;var prompt=ta.value.length;var creditos=Math.max(1,Math.round((anexo/4+prompt/4+800)/85));box.textContent='Estimativa: ≈ '+creditos+' créditos (anexo + prompt + resposta)';box.title='Anexo ≈ '+Math.round(anexo/340)+' · Prompt ≈ '+Math.round(prompt/340)+' · Resposta estimada ≈ 10 créditos'},800);
+</script>
 </body>
 </html>
