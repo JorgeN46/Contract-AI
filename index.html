@@ -2565,7 +2565,7 @@ async function chamarIA(mensagemUsuario){
         contentBoxFinal.innerHTML = htmlFinal;
     }
     
-    setTimeout(adicionarBotoesCopiar, 100); {var _t=dadosTokens?((dadosTokens.prompt||dadosTokens.prompt_tokens||0)+(dadosTokens.output||dadosTokens.completion_tokens||0)):0;var _c=Math.max(4,Math.ceil((textoArquivoExtraido||'').length/4000)+2,Math.ceil(_t/1000));var _d=document.createElement('div');_d.textContent='Custo desta resposta: ~'+_c+' créditos';_d.style.cssText='font-size:12px;color:#9ca3af;margin-top:8px';divTemp.appendChild(_d); if(typeof carregarDadosPlano==='function')carregarDadosPlano();}
+    setTimeout(adicionarBotoesCopiar, 100); {var _t=dadosTokens?((dadosTokens.prompt||dadosTokens.prompt_tokens||0)+(dadosTokens.output||dadosTokens.completion_tokens||0)):0;var _c=Math.max(4,Math.ceil((textoArquivoExtraido||'').length/4000)+3,Math.ceil(_t/1000));var _d=document.createElement('div');_d.textContent='Custo desta resposta: ~'+_c+' créditos';_d.style.cssText='font-size:12px;color:#9ca3af;margin-top:8px';divTemp.appendChild(_d); if(typeof carregarDadosPlano==='function')carregarDadosPlano();}
   
     if (typeof renderMathInElement !== 'undefined') {
       renderMathInElement(contentBoxFinal, {
