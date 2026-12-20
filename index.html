@@ -1620,7 +1620,7 @@ async function carregarConversa(id){
       area.innerHTML = '<div style="color:rgba(255,255,255,.5); text-align:center; padding: 20px;">Carregando...</div>';
   }
   
-  idConversaAtual = id;
+  idConversaAtual = id; fontesUltimaResposta = [];
 
   try {
       let { data: msgs, error } = await supabase.from('messages').select('id,role,content,created_at').eq('conversation_id', id).order('created_at', { ascending: true });
@@ -2385,7 +2385,7 @@ function mostrarFontesNoDrawer(fontes){
       div.appendChild(nome);
       if (f.texto) {
         var trecho = document.createElement('div');
-        trecho.textContent = '"' + String(f.texto).replace(/\*\*/g, '') + '"';
+        trecho.textContent = '"' + String(f.texto).replace(/\*\*/g, '').replace(/#{2,}/g,'').trim() + '"';
         trecho.style.cssText = 'font-size:12px;opacity:0.85;margin-top:4px;';
         div.appendChild(trecho);
       }
