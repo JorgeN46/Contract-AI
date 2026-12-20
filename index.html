@@ -2245,7 +2245,7 @@ function limparBastidor(texto){texto=String(texto||'').replace(/\[(INTERPRETAÇ�
     .replace(/<FONTES_CONSULTADAS>[\s\S]*?<\/FONTES_CONSULTADAS>/g, '')
     .replace(/<\/?(playbook|system|instrucao|instrução|contexto|fontes|leis|contrato)[^>]*>/gi, '')
     .replace(/\[(PLAYBOOK|CONTEXTO|FONTES|INSTRUÇÃO|INSTRUCAO)[^\]]*\]/gi, '')
-    .replace(/planoalto\.gov\.br/g, 'planalto.gov.br');
+    .replace(/planoalto\.gov\.br/g, 'planalto.gov.br').replace(/fornececedora/gi,'fornecedora').replace(/\*\*([^*\n]+)\*\*/g,'$1');
 }
 var fontesUltimaResposta = [];
 var divMensagemAtual = null; // variável global: mensagem que os botões Fontes/Cláusulas leem
