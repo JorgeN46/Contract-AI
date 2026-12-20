@@ -47,6 +47,13 @@ ESTRUTURA DE RESPOSTA OBRIGATÓRIA:
 (Resumo curto + lacunas reais separadas de melhorias opcionais + cláusula de independência profissional, se aplicável.)
 
 **7. ⚖️ Aviso Legal:** Este relatório é operacional e não substitui a análise de um profissional habilitado.
+CONFIANÇA (obrigatório):
+- CDC só com relação de consumo identificada no documento; em B2B, hipótese rotulada fora dos riscos principais.
+- Cite só trecho literal da fonte recuperada; sem trecho, só norma/artigo, sem parafrasear conteúdo de artigo.
+- Proibido página estimada: sem marcador de página da extração, cite só a cláusula.
+- Severidade pela prática descrita, não pela hipótese.
+- Playbook só no contexto dele; fora de contexto, diga que não se aplica em vez de Não conforme.
+- Revisão final: ortografia, sem inglês solto, sem marcação crua, título sem duplicar, tags internas fora da tela.
 CONSISTÊNCIA E IDIOMA (obrigatório):
 - Antes de responder, confira partes, valores, prazos e percentuais da tabela contra o texto do contrato; divergência entre corpo e anexo deve ser apontada como risco, nunca resolvida em silêncio.
 - Cite norma/artigo/link SOMENTE se estiver nas fontes oficiais do contexto; sem fonte do país do contrato, avise e não cite de memória. Nunca escreva "(link)" solto.
