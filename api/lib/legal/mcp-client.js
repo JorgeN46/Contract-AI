@@ -7,6 +7,7 @@ const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/cli
 // servidor (vazio no Railway). Com norma, baixa sob demanda. Por isso
 // detectamos os temas do contrato e buscamos termo curto dentro da norma certa.
 const TEMAS_LEGAIS = [
+    { norma: 'Lei 8.906/1994', consultas: ['honorários advocatícios', 'incompatibilidade'], sinais: ['oab', 'advogado', 'honorários', 'advocacia'] },
     { norma: 'CLT', consultas: ['relação de emprego', 'nulos de pleno direito', 'empregador'], sinais: ['pejotiza', 'pessoa jurídica', 'prestador de serviço', 'subordina', 'jornada', 'horas extras', 'férias', 'fgts', 'employment', 'employee', 'non-compete', 'empleo', 'trabajador', 'no competencia'] },
     { norma: 'CDC', consultas: ['cláusulas abusivas', 'práticas abusivas'], sinais: ['consumidor', 'fornecedor', 'consumer', 'consumidor final'] },
     { norma: 'LGPD', consultas: ['dados pessoais sensíveis', 'transferência internacional de dados', 'segurança e sigilo'], sinais: ['dados pessoais', 'lgpd', 'controlador', 'data protection', 'personal data', 'gdpr', 'protección de datos', 'datos personales'] },

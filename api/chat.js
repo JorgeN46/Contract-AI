@@ -98,7 +98,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     // ==========================================
     const isAnalise = (mode !== 'memoria'); // RAG sempre que houver documento anexado, em qualquer modo
 
-    if (isAnalise && fileText && fileText.trim().length > 1000) {
+    if (isAnalise && fileText && fileText.trim().length > 100) {
         console.log("⚖️ Iniciando varredura de leis...");
         try {
             const MAX_CHUNKS = 6; 
