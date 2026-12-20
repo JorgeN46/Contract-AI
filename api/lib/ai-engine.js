@@ -92,12 +92,12 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
   // A OpenRouter aceita o formato padrão da OpenAI. 
   // Se 'messages' contiver imagens (array de objetos), ela processa nativamente.
   const body = JSON.stringify({
-    model: modelo,
+    model: ehGoogle ? modelo.replace('google/','') : modelo,
     messages: [{ role: 'system', content: systemInstruction }, ...messages],
     stream: true,
     max_tokens: 12000,
     temperature: 0.5,
-    stream_options: { include_usage: true }
+    ...(ehGoogle ? {} : { stream_options: { include_usage: true } })
   });
 
   const response = await fetch(url, { method: 'POST', headers, body });
@@ -156,7 +156,7 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
     const contMessages = [...messages,
       { role: 'assistant', content: textoAcumulado },
       { role: 'user', content: 'Continue exatamente de onde parou, sem repetir nada do que já foi escrito, até concluir todas as seções e o aviso legal.' }];
-    const contBody = JSON.stringify({ model: modelo, messages: [{ role: 'system', content: systemInstruction }, ...contMessages], stream: true, max_tokens: 8000, temperature: 0.5, stream_options: { include_usage: true } });
+    const contBody = JSON.stringify({ model: ehGoogle ? modelo.replace('google/','') : modelo, messages: [{ role: 'system', content: systemInstruction }, ...contMessages], stream: true, max_tokens: 8000, temperature: 0.5, ...(ehGoogle ? {} : { stream_options: { include_usage: true } }) });
     try {
       const contResp = await fetch(url, { method: 'POST', headers, body: contBody });
       if (contResp.ok) {
