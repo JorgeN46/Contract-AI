@@ -218,56 +218,49 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res, fontesCo
 // ==========================================
 // 🎨 GERAÇÃO DE IMAGEM VIA OPENROUTER
 // ==========================================
+async function gerarImagemGemini(modelo, prompt) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+    method:'POST',
+    headers:{'x-goog-api-key':process.env.GOOGLE_API_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})
+  });
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error?.message || ('Gemini imagem HTTP '+r.status));
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const img = parts.find(x=>x.inlineData?.data);
+  if(!img) throw new Error('Gemini não retornou imagem');
+  return `data:${img.inlineData.mimeType||'image/png'};base64,${img.inlineData.data}`;
+}
+async function gerarImagemOpenRouter(modelo, prompt) {
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method:'POST',
+    headers:{'Authorization':`Bearer ${process.env.OPENROUTER_API_KEY}`,'Content-Type':'application/json','HTTP-Referer':'https://macrus.app','X-Title':'Macrus'},
+    body:JSON.stringify({model:modelo,messages:[{role:'user',content:prompt}],modalities:['image']})
+  });
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error?.message || ('OpenRouter imagem HTTP '+r.status));
+  const url = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if(!url) throw new Error('OpenRouter não retornou imagem');
+  return url;
+}
 async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
-    const url = 'https://openrouter.ai/api/v1/images/generations';
-    const model = 'bytedance-seed/seedream-4.5'; 
-    const numImages = modo === 'qualidade' ? 2 : 1; 
-
-    const promptMelhorado = `Gere uma imagem de alta qualidade, estilo profissional. Descrição: ${promptTexto}`;
-
+  const prompt = `Gere uma imagem de alta qualidade, estilo profissional. Descrição: ${promptTexto}`;
+  // 3 melhores ativos: Gemini pela chave Google dele; Seedream pela OpenRouter.
+  const tentativas = modo === 'qualidade'
+    ? [['gemini-3-pro-image-preview', gerarImagemGemini], ['gemini-3.1-flash-image-preview', gerarImagemGemini], ['bytedance-seed/seedream-4.5', gerarImagemOpenRouter]]
+    : [['gemini-3.1-flash-image-preview', gerarImagemGemini], ['gemini-3-pro-image-preview', gerarImagemGemini], ['bytedance-seed/seedream-4.5', gerarImagemOpenRouter]];
+  let ultimoErro = null;
+  for (const [modelo, fn] of tentativas) {
     try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-                'Content-Type': 'application/json',
-                'HTTP-Referer': 'https://macrus.app',
-                'X-Title': 'Macrus'
-            },
-            body: JSON.stringify({
-                model: model,
-                prompt: promptMelhorado,
-                n: numImages,
-                size: "1024x1024"
-            })
-        });
-
-        if (!response.ok) {
-            const errData = await response.json();
-            throw new Error(errData.error?.message || "Erro na API de imagem da OpenRouter");
-        }
-
-        const data = await response.json();
-        
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-        res.setHeader('Transfer-Encoding', 'chunked');
-
-        if (data.data && data.data.length > 0) {
-            const imagemUrl = data.data[0].url || data.data[0].b64_json;
-            const urlFinal = imagemUrl.startsWith('http') ? imagemUrl : `data:image/png;base64,${imagemUrl}`;
-            
-            res.write(`Aqui está a imagem gerada com base no seu pedido:\n\n<IMAGE_GENERATED>${urlFinal}</IMAGE_GENERATED>`);
-        } else {
-            res.write("Não foi possível gerar a imagem. Tente descrever melhor o que deseja.");
-        }
-        
-        res.end();
-
-    } catch (error) {
-        console.error("Erro na geração de imagem:", error);
-        res.write(`\n\n<ERROR_DEV_MODE>Falha ao gerar imagem: ${error.message}</ERROR_DEV_MODE>`);
-        res.end();
-    }
+      const urlFinal = await fn(modelo, prompt);
+      res.setHeader('Content-Type','text/plain; charset=utf-8');
+      res.write(`Aqui está a imagem gerada com base no seu pedido:\n\n<IMAGE_GENERATED>${urlFinal}</IMAGE_GENERATED>`);
+      res.end(); return;
+    } catch(e) { ultimoErro = e; console.error('Imagem falhou', modelo, e.message); }
+  }
+  res.setHeader('Content-Type','text/plain; charset=utf-8');
+  res.write(`Não consegui gerar a imagem agora. Motivo: ${ultimoErro ? ultimoErro.message : 'modelo sem resposta'}`);
+  res.end();
 }
 
 module.exports = { decidirModelo, chamarModeloIA, gerarImagemIA };
