@@ -202,14 +202,14 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     // 8.5 DETECÇÃO DE GERAÇÃO DE IMAGEM
     // ==========================================
     const palavrasDeImagem = ['crie uma imagem', 'gere uma imagem', 'desenhe', 'faça uma arte', 'crie um logo', 'gere um logo', 'crie uma foto', 'gere uma foto'];
-    const pedidoDeImagem = palavrasDeImagem.some(palavra => (message || '').toLowerCase().includes(palavra));
+    const msgLow=(message||'').toLowerCase(); const pedidoDeImagem = palavrasDeImagem.some(palavra => msgLow.includes(palavra)) || ((images&&images.length>0) && /(gera|gerar|crie|cria|edite|editar|altere|mude|transforme|refaça|melhore)/.test(msgLow));
 
     if (pedidoDeImagem && !fileText) {
         try {
             const pedeQualidade = (message || '').toLowerCase().includes('qualidade') || (message || '').toLowerCase().includes('editar');
             const modoImagem = pedeQualidade ? 'qualidade' : 'rapido';
             
-            await gerarImagemIA(message, res, modoImagem);
+            await gerarImagemIA(message, res, modoImagem, images || []);
             return;
         } catch (imgError) {
             console.error("❌ Falha ao gerar imagem:", imgError);

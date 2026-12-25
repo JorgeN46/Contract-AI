@@ -218,11 +218,12 @@ async function chamarModeloIA(modelo, messages, systemInstruction, res, fontesCo
 // ==========================================
 // 🎨 GERAÇÃO DE IMAGEM VIA OPENROUTER
 // ==========================================
-async function gerarImagemGemini(modelo, prompt) {
+async function gerarImagemGemini(modelo, prompt, imagens) {
+  const partesEnvio=[{text:prompt}]; (imagens||[]).forEach(function(u){var m=/^data:([^;]+);base64,(.*)$/.exec(u||''); if(m) partesEnvio.push({inlineData:{mimeType:m[1],data:m[2]}})});
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
     method:'POST',
     headers:{'x-goog-api-key':process.env.GOOGLE_API_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})
+    body:JSON.stringify({contents:[{parts:partesEnvio}],generationConfig:{responseModalities:['TEXT','IMAGE']}})
   });
   const data = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(data.error?.message || ('Gemini imagem HTTP '+r.status));
@@ -243,7 +244,7 @@ async function gerarImagemOpenRouter(modelo, prompt) {
   if(!url) throw new Error('OpenRouter não retornou imagem');
   return url;
 }
-async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
+async function gerarImagemIA(promptTexto, res, modo = 'rapido', imagens = []) {
   const prompt = `Gere uma imagem de alta qualidade, estilo profissional. Descrição: ${promptTexto}`;
   // Nano Banana pela chave Google dele, um atrás do outro se não responder.
   const tentativas = modo === 'qualidade'
@@ -252,7 +253,7 @@ async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
   let ultimoErro = null;
   for (const [modelo, fn] of tentativas) {
     try {
-      const urlFinal = await fn(modelo, prompt);
+      const urlFinal = await fn(modelo, prompt, imagens);
       res.setHeader('Content-Type','text/plain; charset=utf-8');
       res.write(`Aqui está a imagem gerada com base no seu pedido:\n\n<IMAGE_GENERATED>${urlFinal}</IMAGE_GENERATED>`);
       res.end(); return;
