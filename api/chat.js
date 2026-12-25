@@ -204,7 +204,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     const palavrasDeImagem = ['crie uma imagem', 'gere uma imagem', 'desenhe', 'faça uma arte', 'crie um logo', 'gere um logo', 'crie uma foto', 'gere uma foto'];
     const msgLow=(message||'').toLowerCase(); const pedidoDeImagem = palavrasDeImagem.some(palavra => msgLow.includes(palavra)) || /(gera|gerar|crie|cria|criar|edite|editar|altere|mude|transforme|refaça|melhore|faça|faz|quero|monte|coloca|coloque)/.test(msgLow) && /(imagem|foto|cartão|cartao|logo|arte|desenho|banner|pôster|poster)/.test(msgLow) || ((images&&images.length>0) && /(imagem|foto|cartão|cartao|logo|arte|natal|desenho|gera|gerar|crie|cria|edite|altere|mude|transforme|melhore|quero|faça)/.test(msgLow));
 
-    if (pedidoDeImagem && !fileText) {
+    if (pedidoDeImagem && (!fileText || (images && images.length > 0))) {
         try {
             const pedeQualidade = (message || '').toLowerCase().includes('qualidade') || (message || '').toLowerCase().includes('editar');
             const modoImagem = pedeQualidade ? 'qualidade' : 'rapido';
