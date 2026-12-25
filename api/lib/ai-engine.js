@@ -245,10 +245,10 @@ async function gerarImagemOpenRouter(modelo, prompt) {
 }
 async function gerarImagemIA(promptTexto, res, modo = 'rapido') {
   const prompt = `Gere uma imagem de alta qualidade, estilo profissional. Descrição: ${promptTexto}`;
-  // 3 melhores ativos: Gemini pela chave Google dele; Seedream pela OpenRouter.
+  // Nano Banana pela chave Google dele, um atrás do outro se não responder.
   const tentativas = modo === 'qualidade'
-    ? [['gemini-3-pro-image-preview', gerarImagemGemini], ['gemini-3.1-flash-image-preview', gerarImagemGemini], ['bytedance-seed/seedream-4.5', gerarImagemOpenRouter]]
-    : [['gemini-3.1-flash-image-preview', gerarImagemGemini], ['gemini-3-pro-image-preview', gerarImagemGemini], ['bytedance-seed/seedream-4.5', gerarImagemOpenRouter]];
+    ? [['gemini-3-pro-image-preview', gerarImagemGemini], ['gemini-3.1-flash-image-preview', gerarImagemGemini], ['gemini-2.5-flash-image', gerarImagemGemini]]
+    : [['gemini-3.1-flash-image-preview', gerarImagemGemini], ['gemini-3-pro-image-preview', gerarImagemGemini], ['gemini-2.5-flash-image', gerarImagemGemini]];
   let ultimoErro = null;
   for (const [modelo, fn] of tentativas) {
     try {
