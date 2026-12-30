@@ -5107,5 +5107,21 @@ setInterval(function(){try{
 }catch(e){}},700);
 })()}catch(e){}
 </script>
+<script>
+try{setInterval(function(){try{
+document.querySelectorAll('.msg.ai').forEach(function(el){
+ if(el.querySelector('.fontes-cartoes'))return;
+ var links=[...el.querySelectorAll('a[href*="planalto.gov.br"],a[href*="normas.leg.br"],a[href*="gov.br"]')];
+ if(!links.length)return;
+ var box=document.createElement('div');box.className='fontes-cartoes';box.style.cssText='margin-top:12px;display:grid;gap:8px';
+ var tit=document.createElement('b');tit.textContent='Fontes consultadas';box.appendChild(tit);
+ links.slice(0,6).forEach(function(a){var c=document.createElement('a');c.href=a.href;c.target='_blank';c.rel='noopener';c.textContent=a.textContent.trim()||a.href;c.style.cssText='display:block;background:#0b1220;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px;color:#93c5fd;text-decoration:none;font-size:13px';box.appendChild(c)});
+ el.appendChild(box);
+});
+var custo=document.body.textContent.match(/Custo desta resposta:\s*~?(\d+) cr/);
+if(custo){var sel=document.querySelector('select');var modelo=sel?(sel.options[sel.selectedIndex]||{}).textContent:'';
+ localStorage.setItem('macrusUltimoCustoModelo',JSON.stringify({custo:custo[1],modelo:modelo.trim(),quando:Date.now()}))}
+}catch(e){}},1500)}catch(e){}
+</script>
 </body>
 </html>
