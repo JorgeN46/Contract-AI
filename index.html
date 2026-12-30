@@ -5082,5 +5082,30 @@ document.querySelectorAll('.msg.ai').forEach(function(el){
 });
 }catch(e){}},1200)}catch(e){}
 </script>
+<script>
+try{(function(){
+var estilos=[
+[/claude/i,'Claude','Pensando com calma, cláusula por cláusula…'],
+[/gpt|openai/i,'GPT','Organizando a análise em etapas…'],
+[/grok/i,'Grok','Direto ao ponto, conferindo os fatos…'],
+[/glm|kimi/i,'Jurídico','Lendo o documento e cruzando com a lei…'],
+[/gemini/i,'Gemini','Lendo rápido e conferindo valores e prazos…'],
+[/image|banana|seedream/i,'Imagem','Gerando a imagem a partir do seu pedido…']];
+function modeloAtual(){var s=document.querySelector('select');var t=s?(s.options[s.selectedIndex]||{}).textContent||'':'';if(!t){var m=document.body.textContent.match(/Modelo de IA:\s*([^\n]+)/);t=m?m[1]:'IA'}return t.trim()}
+var inicio=0,painel=null;
+setInterval(function(){try{
+ var gerando=window.gerandoResposta;
+ if(gerando&&!painel){inicio=Date.now();var nome=modeloAtual();var e=estilos.find(function(x){return x[0].test(nome)})||[null,'IA','Pensando…'];
+  painel=document.createElement('div');painel.id='pensamentoMacrus';
+  painel.style.cssText='position:fixed;left:12px;right:12px;bottom:120px;z-index:9998;background:#0b1220;color:#e5e7eb;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;font-size:14px;max-width:640px;margin:0 auto';
+  painel.innerHTML='<div style="color:#9ca3af;font-size:13px">✦ Pensando · <b style="color:#fff"></b> · <span id="pensTempo">0s</span></div><div style="border-left:2px solid #1f6f5b;padding-left:12px;margin-top:8px;line-height:1.6"><div>Modelo em uso: <span id="pensModelo"></span></div><div></div></div>';
+  painel.querySelector('b').textContent=nome;painel.querySelector('#pensModelo').textContent=nome;painel.querySelectorAll('div')[3].textContent=e[2];
+  painel.onclick=function(){painel.style.display='none'};
+  document.body.appendChild(painel);}
+ if(painel){var t=painel.querySelector('#pensTempo');if(t)t.textContent=Math.round((Date.now()-inicio)/1000)+'s';
+  if(!gerando){painel.remove();painel=null}}
+}catch(e){}},700);
+})()}catch(e){}
+</script>
 </body>
 </html>
