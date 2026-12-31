@@ -5069,14 +5069,14 @@ setInterval(function(){try{var b=document.querySelector('.chat-send');window.ger
 }catch(e){}
 </script>
 <script>
-try{setInterval(function(){try{if(window.gerandoResposta)return;document.querySelectorAll('.msg.ai').forEach(function(el){el.querySelectorAll('.selo-confianca,.btn-continuar-analise').forEach(function(x){x.remove()});if(el.querySelector('img[alt="Imagem gerada"],a[download="macrus-imagem.png"]'))return;var t=el.textContent||'';if(t.length<2000)return;var completa=/aviso legal|resumo executivo|cláusulas faltantes|clausulas faltantes/i.test(t)||t.length>6000;var selo=document.createElement('div');selo.className='selo-confianca';selo.textContent=completa?'\u2713 Valores conferidos':'\u26a0 An\u00e1lise incompleta \u2014 toque em Continuar';selo.style.cssText='padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px;background:'+(completa?'rgba(34,197,94,.15);color:#86efac':'rgba(245,158,11,.15);color:#fcd34d');el.insertBefore(selo,el.firstChild);if(!completa){var b=document.createElement('button');b.className='btn-continuar-analise';b.textContent='Continuar an\u00e1lise';b.style.cssText='margin:10px 0;padding:8px 16px;border-radius:99px;background:#2563eb;color:#fff;border:none;cursor:pointer';b.onclick=function(){var ta=document.querySelector('textarea');if(ta){ta.value='Continue a an\u00e1lise de onde parou, at\u00e9 o aviso legal.';ta.dispatchEvent(new Event('input',{bubbles:true}))}};el.appendChild(b)}})}catch(e){}},1500)}catch(e){}
+try{setInterval(function(){try{if(window.gerandoResposta)return;document.querySelectorAll('.msg.ai').forEach(function(el){el.querySelectorAll('.selo-confianca,.btn-continuar-analise').forEach(function(x){x.remove()});if(el.querySelector('img[alt="Imagem gerada"],a[download="macrus-imagem.png"]'))return;var t=el.textContent||'';if(t.length<4000)return;var completa=/aviso legal|resumo executivo|cláusulas faltantes|clausulas faltantes/i.test(t)||t.length>6000;var selo=document.createElement('div');selo.className='selo-confianca';selo.textContent=completa?'\u2713 Valores conferidos':'\u26a0 An\u00e1lise incompleta \u2014 toque em Continuar';selo.style.cssText='padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px;background:'+(completa?'rgba(34,197,94,.15);color:#86efac':'rgba(245,158,11,.15);color:#fcd34d');el.insertBefore(selo,el.firstChild);if(!completa){var b=document.createElement('button');b.className='btn-continuar-analise';b.textContent='Continuar an\u00e1lise';b.style.cssText='margin:10px 0;padding:8px 16px;border-radius:99px;background:#2563eb;color:#fff;border:none;cursor:pointer';b.onclick=function(){var ta=document.querySelector('textarea');if(ta){ta.value='Continue a an\u00e1lise de onde parou, at\u00e9 o aviso legal.';ta.dispatchEvent(new Event('input',{bubbles:true}))}};el.appendChild(b)}})}catch(e){}},1500)}catch(e){}
 </script>
 <script>
 try{setInterval(function(){try{
 var arq=document.getElementById('areaArquivos');var est=document.getElementById('estimativaCreditos');
 if(est&&arq&&arq.style.display==='block')est.style.display='none';
 document.querySelectorAll('.msg.ai').forEach(function(el){
- if(el.querySelector('img[alt="Imagem gerada"]'))return;
+ if(window.gerandoResposta||el.querySelector('img[alt="Imagem gerada"]'))return;
  var t=el.textContent||'';var m=t.match(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/);
  if(m){el.innerHTML='<div>Aqui está a imagem gerada com base no seu pedido:</div><img src="'+m[0]+'" alt="Imagem gerada" style="max-width:100%;border-radius:12px;margin-top:10px"><br><a href="'+m[0]+'" download="macrus-imagem.png" style="display:inline-block;margin-top:12px;padding:10px 20px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none">Baixar Imagem</a>'}
 });
@@ -5091,7 +5091,7 @@ var estilos=[
 [/glm|kimi/i,'Jurídico','Lendo o documento e cruzando com a lei…'],
 [/gemini/i,'Gemini','Lendo rápido e conferindo valores e prazos…'],
 [/image|banana|seedream/i,'Imagem','Gerando a imagem a partir do seu pedido…']];
-function modeloAtual(){var s=document.querySelector('select');var t=s?(s.options[s.selectedIndex]||{}).textContent||'':'';if(!t){var m=document.body.textContent.match(/Modelo de IA:\s*([^\n]+)/);t=m?m[1]:'IA'}return t.trim()}
+function modeloAtual(){var m=document.body.textContent.match(/Modelo de IA:\s*([^\n]+)/);if(m)return m[1].trim();var ss=[...document.querySelectorAll('select')];var s=ss.find(function(x){return /gemini|claude|gpt|glm|grok/i.test(x.textContent)});return s?(s.options[s.selectedIndex]||{}).textContent.trim():'IA'}
 var inicio=0,painel=null;
 setInterval(function(){try{
  var gerando=window.gerandoResposta;
