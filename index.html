@@ -5097,11 +5097,11 @@ setInterval(function(){try{
  var gerando=window.gerandoResposta;
  if(gerando&&!painel){inicio=Date.now();var nome=modeloAtual();var e=estilos.find(function(x){return x[0].test(nome)})||[null,'IA','Pensando…'];
   painel=document.createElement('div');painel.id='pensamentoMacrus';
-  painel.style.cssText='position:fixed;left:12px;right:12px;bottom:120px;animation:pensPulse 1.2s ease-in-out infinite alternate;z-index:9998;background:#0b1220;color:#e5e7eb;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;font-size:14px;max-width:640px;margin:0 auto';
-  painel.innerHTML='<div style="color:#9ca3af;font-size:13px">✦ Pensando · <b style="color:#fff"></b> · <span id="pensTempo">0s</span></div><div style="border-left:2px solid #1f6f5b;padding-left:12px;margin-top:8px;line-height:1.6"><div>Modelo em uso: <span id="pensModelo"></span></div><div></div></div>';
+  painel.style.cssText='animation:pensPulse 1.2s ease-in-out infinite alternate;background:#0b1220;color:#e5e7eb;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;font-size:14px;margin:8px 0;cursor:pointer';
+  painel.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div class="logo-frag" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#2563eb);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;animation:pensFrag 1s ease-in-out infinite alternate">M</div><div style="color:#9ca3af;font-size:13px">✦ Pensando · <b style="color:#fff"></b> · <span id="pensTempo">0s</span> · toque para abrir/fechar</div></div><div style="border-left:2px solid #1f6f5b;padding-left:12px;margin-top:8px;line-height:1.6"><div>Modelo em uso: <span id="pensModelo"></span></div><div></div></div>';
   painel.querySelector('b').textContent=nome;painel.querySelector('#pensModelo').textContent=nome;painel.querySelectorAll('div')[3].textContent=e[2];
-  painel.onclick=function(){painel.style.display='none'};
-  var st=document.createElement('style');st.textContent='@keyframes pensPulse{from{opacity:.55}to{opacity:1}}';document.head.appendChild(st);document.body.appendChild(painel);}
+  painel.onclick=function(){var d=painel.querySelectorAll('div')[3];if(d)d.style.display=d.style.display==='none'?'block':'none'};
+  var st=document.createElement('style');st.textContent='@keyframes pensPulse{from{opacity:.7}to{opacity:1}}@keyframes pensFrag{from{transform:scale(.82) rotate(-6deg);filter:blur(1.5px)}to{transform:scale(1) rotate(0);filter:blur(0)}}';document.head.appendChild(st);var alvo=document.getElementById('msg-streaming');(alvo||document.body).appendChild(painel);}
  if(painel){var t=painel.querySelector('#pensTempo');if(t)t.textContent=Math.round((Date.now()-inicio)/1000)+'s';
   if(!gerando){painel.remove();painel=null}}
 }catch(e){}},700);
