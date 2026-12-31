@@ -5103,7 +5103,7 @@ setInterval(function(){try{
   var pLocal=painel;pLocal.onclick=function(){try{var d=pLocal.querySelectorAll('div')[3];if(d)d.style.display=d.style.display==='none'?'block':'none'}catch(e){}};
   var st=document.createElement('style');st.textContent='@keyframes pensPulse{from{opacity:.7}to{opacity:1}}@keyframes pensFrag{from{opacity:.25;transform:scale(.8)}to{opacity:1;transform:scale(1)}}@keyframes pensPart{from{opacity:1}to{opacity:0;transform:rotate(360deg) translateX(2px)}}';document.head.appendChild(st);var alvo=document.getElementById('msg-streaming');(alvo||document.body).appendChild(painel);}
  if(painel){var t=painel.querySelector('#pensTempo');if(t)t.textContent=Math.round((Date.now()-inicio)/1000)+'s';
-  if(!gerando&&painel.dataset.fim!=='1'){painel.dataset.fim='1';painel.style.animation='none';var cab=painel.querySelectorAll('div')[2];if(cab)cab.innerHTML=cab.innerHTML.replace('Pensando','Pensou');var det=painel.querySelectorAll('div')[3];if(det)det.style.display='none';painel=null}}
+  document.body.classList.toggle('macrus-gerando',!!gerando);if(!gerando&&painel.dataset.fim!=='1'){painel.dataset.fim='1';painel.style.animation='none';painel.querySelectorAll('img,span').forEach(function(x){x.style.animation='none'});var cab=painel.querySelectorAll('div')[2];if(cab)cab.innerHTML=cab.innerHTML.replace('Pensando','Pensou');var det=painel.querySelectorAll('div')[3];if(det)det.style.display='none';painel=null}}
 }catch(e){}},700);
 })()}catch(e){}
 </script>
