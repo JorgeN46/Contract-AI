@@ -5123,5 +5123,5 @@ if(custo){var sel=document.querySelector('select');var modelo=sel?(sel.options[s
  localStorage.setItem('macrusUltimoCustoModelo',JSON.stringify({custo:custo[1],modelo:modelo.trim(),quando:Date.now()}))}
 }catch(e){}},1500)}catch(e){}
 </script>
-</body>
+<script src="/modos-img.js"></script><script>try{setInterval(function(){try{var m=localStorage.getItem('contractai_mode')||'padrao';var img=window['MODO_IMG_'+m]||window.MODO_IMG_padrao;var el=document.getElementById('welcomeIcon');if(el&&el.dataset.img!==img){el.dataset.img=img;el.textContent='';el.style.background='#f5efe3 url('+img+') center/cover no-repeat'}}catch(e){}},800)}catch(e){}</script></body>
 </html>
