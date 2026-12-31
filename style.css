@@ -914,7 +914,7 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
   align-items: center;
   animation: fadeUp 0.6s ease;
 }
-.welcome-icon{display:none!important} .welcome-icon-off {
+.welcome-icon {
   width: 64px; height: 64px;
   border-radius: 20px;
   background:#050b1d url(/logo-macrus.svg) center/cover no-repeat;
