@@ -5091,7 +5091,7 @@ var estilos=[
 [/glm|kimi/i,'Jurídico','Lendo o documento e cruzando com a lei…'],
 [/gemini/i,'Gemini','Lendo rápido e conferindo valores e prazos…'],
 [/image|banana|seedream/i,'Imagem','Gerando a imagem a partir do seu pedido…']];
-function modeloAtual(){var m=document.body.textContent.match(/Modelo de IA:\s*([^\n]+)/);if(m)return m[1].trim();var ss=[...document.querySelectorAll('select')];var s=ss.find(function(x){return /gemini|claude|gpt|glm|grok/i.test(x.textContent)});return s?(s.options[s.selectedIndex]||{}).textContent.trim():'IA'}
+function modeloAtual(){var els=[...document.querySelectorAll('button,span,div')].filter(function(e){return e.children.length===0&&/Modelo de IA:/.test(e.textContent)});if(els.length)return els[0].textContent.replace(/.*Modelo de IA:\s*/,'').trim();return 'Gemini 3.8 Flash'}
 var inicio=0,painel=null;
 setInterval(function(){try{
  var gerando=window.gerandoResposta;
