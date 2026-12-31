@@ -187,6 +187,7 @@ async function executarStream(modelo, messages, systemInstruction, res, fontesCo
   if (Array.isArray(fontesConsultadas) && fontesConsultadas.length > 0) {
     res.write(`\n\n<FONTES_CONSULTADAS>${JSON.stringify(fontesConsultadas)}</FONTES_CONSULTADAS>`);
   }
+  res.write(finishReason==='length'?'\n[[MACRUS_CORTADO]]':'\n[[MACRUS_FIM]]');
   res.end();
   return tokensInfo;
 }
