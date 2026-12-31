@@ -176,7 +176,7 @@ console.log("📄 Tamanho do fileText recebido no backend:", fileText ? fileText
     if (historyToUse.length > 0 && historyToUse[historyToUse.length - 1].role === 'user') historyToUse.pop();
 
     historyToUse.forEach(msg => {
-      messages.push({ role: msg.role === 'ai' ? 'assistant' : 'user', content: msg.content });
+      messages.push({ role: msg.role === 'ai' ? 'assistant' : 'user', content: String(msg.content||'').replace(/<IMAGE_GENERATED>[\s\S]*?<\/IMAGE_GENERATED>/g,'[imagem gerada]').replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g,'[imagem gerada]') });
     });
 
     // 👇 PROMPT FINAL 👇
