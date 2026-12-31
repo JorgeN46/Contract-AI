@@ -631,7 +631,7 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 }
 /* O Avatar "M" gerado automaticamente via CSS */
 .msg.ai::before {
-  content: 'M';
+  content: '';background-image:url(/logo-macrus.svg);background-size:cover;background-position:center;
   position: absolute;
   left: 0;
   top: 8px;
