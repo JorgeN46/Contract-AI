@@ -638,7 +638,7 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #4f8dff, #4fd1c5);
+  background:#050b1d url(/logo-macrus.svg) center/cover no-repeat;
   color: #070b14;
   font-weight: 800;
   font-size: 16px;
@@ -917,7 +917,7 @@ section{padding:96px 0;border-top:1px solid rgba(255,255,255,.05)}
 .welcome-icon {
   width: 64px; height: 64px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #4f8dff, #4fd1c5);
+  background:#050b1d url(/logo-macrus.svg) center/cover no-repeat;
   display: grid; place-items: center;
   font-size: 32px; 
   margin-bottom: 20px;
